@@ -2,6 +2,12 @@
 
 Mỗi lần cập nhật: tăng số phiên bản ở chân trang `index.html` và ghi một dòng ở đây.
 
+## 0.5 · 06/12/2026
+- Buổi hẹn: tạo từ tối đa 3 ngày đẹp nhất, chọn buổi (tối/trưa/cả ngày) và hạn chốt (24/48/72 giờ).
+- Mỗi bạn bấm "Tao đi" từng ngày; sau đó chọn "Nhà tao" (người nhà đi cùng). Mỗi ngày hiện "x/5 đi, thêm y người nhà: Bầu (+Huta); …".
+- Chỉ chốt khi đủ 5/5 (nhiều ngày đủ thì lấy ngày sớm nhất); ngày chốt có viền cam trên lịch. Hết hạn mà chưa đủ thì khóa phiếu, nêu ngày gần đủ nhất và ai còn thiếu.
+- Người tạo được hủy buổi hẹn.
+
 ## 0.4 · 06/12/2026
 - Lịch trực theo tháng: chạm ô ngày để đổi Rảnh → Trực → Sau trực; chấm màu các bạn rảnh; viền xanh ngày đủ 5 người; chuyển tháng trước/sau.
 - "Ngày đủ cả 5 người": xếp ngày ít người vừa xong ca trực lên trước; không có ngày nào thì nêu ngày chỉ vướng 1 người kèm nút "Nhờ đổi trực" (chia sẻ sang Zalo).

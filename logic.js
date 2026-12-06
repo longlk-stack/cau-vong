@@ -43,6 +43,13 @@ export function theoMau(dau, nghi, n) {
   return kq;
 }
 
+// Buổi hẹn: gắn phiếu "Tao đi" vào từng ngày; ngày chốt = ngày sớm nhất đủ cả nhóm (chỉ chốt khi đủ 5/5)
+export function tinhHen(ngays, phieu, soNguoi) {
+  const ds = ngays.map(n => ({ ...n, phieu: phieu.filter(p => p.buoi_hen_ngay_id === n.id) }));
+  const chot = ds.filter(n => n.phieu.length === soNguoi).sort((a, b) => (a.ngay < b.ngay ? -1 : 1))[0] ?? null;
+  return { ds, chot };
+}
+
 // Danh sách ngày trực → trạng thái cả tháng: ngày trực, ngày kế là sau trực (nếu không trực tiếp)
 export function lichTuDanhSach(ds, n) {
   const tt = {};

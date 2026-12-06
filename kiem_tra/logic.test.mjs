@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ngayStr, soNgay, thuDauThang, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach } from '../logic.js';
+import { ngayStr, soNgay, thuDauThang, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen } from '../logic.js';
+
+test('buổi hẹn: chỉ chốt khi đủ cả nhóm, nhiều ngày đủ thì lấy ngày sớm nhất', () => {
+  const ngays = [{ id: 1, ngay: '2027-01-09' }, { id: 2, ngay: '2027-01-03' }, { id: 3, ngay: '2027-01-05' }];
+  const p = (n, ...ai) => ai.map(t => ({ buoi_hen_ngay_id: n, thanh_vien_id: t, di_cung: [] }));
+  assert.equal(tinhHen(ngays, [...p(1, 1, 2, 3, 4), ...p(2, 1, 2)], 5).chot, null);
+  const kq = tinhHen(ngays, [...p(1, 1, 2, 3, 4, 5), ...p(3, 1, 2, 3, 4, 5), ...p(2, 1)], 5);
+  assert.equal(kq.chot.id, 3);
+  assert.deepEqual(kq.ds.map(n => n.phieu.length), [5, 1, 5]);
+});
 
 test('ngày tháng', () => {
   assert.equal(ngayStr(2027, 1, 5), '2027-01-05');

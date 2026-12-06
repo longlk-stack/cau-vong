@@ -74,6 +74,8 @@ test('buổi hẹn: "Tao đi" của mình, người nhà của mình, khóa sau 
   const ng = (await as(1, `insert into buoi_hen_ngay (buoi_hen_id, ngay) values ($1,'2027-01-09') returning id`, [bh])).rows[0].id;
   await assert.rejects(as(2, `insert into buoi_hen_ngay (buoi_hen_id, ngay) values ($1,'2027-01-10')`, [bh]), /row-level security/);
   await as(2, `insert into phieu_ngay (buoi_hen_ngay_id, di_cung) values ($1, array[$2]::bigint[])`, [ng, NHA[2]]);
+  assert.equal((await as(2, `update phieu_ngay set di_cung = '{}' where buoi_hen_ngay_id = $1 and thanh_vien_id = 2`, [ng])).affectedRows, 1);
+  await assert.rejects(as(2, `update phieu_ngay set di_cung = array[$2]::bigint[] where buoi_hen_ngay_id = $1 and thanh_vien_id = 2`, [ng, NHA[1]]), /row-level security/);
   await assert.rejects(as(3, `insert into phieu_ngay (buoi_hen_ngay_id, di_cung) values ($1, array[$2]::bigint[])`, [ng, NHA[1]]), /row-level security/);
   await assert.rejects(as(3, `insert into phieu_ngay (buoi_hen_ngay_id, thanh_vien_id) values ($1, 1)`, [ng]), /row-level security/);
   await assert.rejects(as(1, `update buoi_hen set quan_chot = null where id = $1`, [bh]), /permission denied/);
