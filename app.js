@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=0.6';
-import { pad, ngayStr, soNgay, thuDauThang, homNay, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan } from './logic.js?v=0.6';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=0.7';
+import { pad, ngayStr, soNgay, thuDauThang, homNay, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan, soDu, cachTra, docSoTien, linkVietQR, khongDau } from './logic.js?v=0.7';
 
 const $ = s => document.querySelector(s);
 const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -20,6 +20,7 @@ let NN = [];                                   // người nhà ("Nhà tao") c�
 let BH = null, HN = [], PH = [];               // buổi hẹn mới nhất, các ngày của nó, phiếu "Tao đi"
 let Q = [], PQ = [];                           // sổ quán; phiếu bình chọn quán của buổi hẹn BH
 const daGoiChot = new Set();                   // buổi hẹn đã nhờ máy chủ chốt quán (gọi một lần)
+let KC = [], DN = [];                          // các khoản chi; các lần "Đã nhận"
 let kenh = null;
 const hen = {};                                // hẹn giờ tải lại, gom thay đổi dồn dập
 const taiSau = (ten, viec) => { clearTimeout(hen[ten]); hen[ten] = setTimeout(viec, 600) };
@@ -41,22 +42,25 @@ async function hien(session) {
   $('#dang-nhap').hidden = !!session;
   $('#trong').hidden = !session;
   if (!session) { if (kenh) sb.removeChannel(kenh); kenh = null; return; }
-  const { data, error } = await sb.from('thanh_vien').select('id, ten, mau, user_id').order('id');
+  const { data, error } = await sb.from('thanh_vien').select('id, ten, mau, user_id, ngan_hang, so_tai_khoan, ten_chu_tk').order('id');
   toi = data?.find(t => t.user_id === session.user.id);
   $('#chao').textContent = error ? 'Chưa tải được dữ liệu, thử mở lại app.' : toi ? `Tao là ${toi.ten}` : 'Tài khoản này không có trong nhóm.';
   $('#lich').hidden = !toi;
   if (!toi) return;
   TV = data;
   NN = (await sb.from('nguoi_nha').select('id, thanh_vien_id, ten').order('id')).data || [];
+  moTien();
   await taiLich();
   await taiQuan();
   await taiHen();
+  await taiTien();
   // Bạn khác sửa gì thì tải lại phần đó
   const nghe = (k, bang, viec) => k.on('postgres_changes', { event: '*', schema: 'public', table: bang }, () => taiSau(bang, viec));
   if (!kenh) {
     kenh = sb.channel('cau-vong');
     nghe(kenh, 'lich_truc', taiLich);
     nghe(kenh, 'quan', taiQuan);
+    for (const b of ['khoan_chi', 'thanh_toan']) nghe(kenh, b, taiTien);
     for (const b of ['buoi_hen', 'buoi_hen_ngay', 'phieu_ngay', 'phieu_quan']) nghe(kenh, b, taiHen);
     kenh.subscribe();
   }
@@ -374,8 +378,107 @@ function quayQuan() {
 
 function doiThe(v) {
   document.querySelectorAll('nav.the button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  for (const x of ['hen', 'quan']) $('#v-' + x).hidden = x !== v;
+  for (const x of ['hen', 'quan', 'tien']) $('#v-' + x).hidden = x !== v;
   scrollTo(0, 0);
+}
+
+// ---------- Chia tiền + VietQR + "Đã nhận" ----------
+const NGAN_HANG = [['970436', 'Vietcombank'], ['970415', 'VietinBank'], ['970418', 'BIDV'], ['970405', 'Agribank'], ['970407', 'Techcombank'],
+  ['970422', 'MB Bank'], ['970416', 'ACB'], ['970432', 'VPBank'], ['970423', 'TPBank'], ['970403', 'Sacombank'], ['970437', 'HDBank'],
+  ['970441', 'VIB'], ['970443', 'SHB'], ['970426', 'MSB'], ['970448', 'OCB'], ['970440', 'SeABank'], ['970431', 'Eximbank'], ['970449', 'LPBank']];
+const tenNH = bin => NGAN_HANG.find(([b]) => b === bin)?.[1] ?? bin;
+const vnd = n => Math.round(n).toLocaleString('vi-VN') + ' đ';
+const ngayNgan = iso => { const t = new Date(iso); return `${t.getDate()}/${t.getMonth() + 1}` };
+const cham = t => `<i class="dot" style="background:${t.mau}"></i>`;
+
+// Điền sẵn các ô chọn của phần chia tiền (gọi khi vào app)
+function moTien() {
+  $('#c-tra').innerHTML = TV.map(t => `<option value="${t.id}"${t.id === toi.id ? ' selected' : ''}>${esc(t.ten)} trả</option>`).join('');
+  $('#c-cho').innerHTML = TV.map(t => `<button type="button" class="chip on" style="background:${t.mau}" data-cho="${t.id}" aria-pressed="true">${esc(t.ten)}</button>`).join('');
+  $('#tk-nh').innerHTML = '<option value="">Chọn ngân hàng</option>' + NGAN_HANG.map(([b, ten]) => `<option value="${b}"${b === toi.ngan_hang ? ' selected' : ''}>${ten}</option>`).join('');
+  $('#tk-so').value = toi.so_tai_khoan || '';
+  $('#tk-ten').value = toi.ten_chu_tk || '';
+}
+
+async function taiTien() {
+  const [k, d] = await Promise.all([
+    sb.from('khoan_chi').select('id, noi_dung, so_tien, nguoi_tra, chia_cho, nguoi_ghi, tao_luc').order('tao_luc', { ascending: false }),
+    sb.from('thanh_toan').select('id, tu, den, so_tien, tao_luc').order('tao_luc', { ascending: false }),
+  ]);
+  if (k.error || d.error) return toast('Chưa tải được phần chia tiền, kiểm tra mạng rồi mở lại app.');
+  [KC, DN] = [k.data, d.data];
+  veTien();
+}
+
+function veTien() {
+  const b = soDu(TV.map(t => t.id), KC, DN);
+  $('#bang-du').innerHTML = TV.map(t => `<div class="row"><span>${cham(t)}${esc(t.ten)}</span><span class="amt ${b[t.id] > 0 ? 'pos' : b[t.id] < 0 ? 'neg' : ''}">`
+    + (b[t.id] > 0 ? `được nhận ${vnd(b[t.id])}` : b[t.id] < 0 ? `phải trả ${vnd(-b[t.id])}` : 'hòa') + '</span></div>').join('');
+
+  const tra = cachTra(b);
+  $('#cach-tra').innerHTML = (tra.length ? tra.map(x => {
+    const den = TV.find(t => t.id === x.den), tu = TV.find(t => t.id === x.tu);
+    const noiDung = `Cau vong ${tu.ten} tra ${den.ten}`;
+    const qr = den.ngan_hang && den.so_tai_khoan
+      ? `<img class="qr" loading="lazy" alt="Mã VietQR chuyển ${vnd(x.so_tien)} cho ${esc(den.ten)}" src="${esc(linkVietQR(den.ngan_hang, den.so_tai_khoan, x.so_tien, noiDung, den.ten_chu_tk || den.ten))}">`
+        + `<div class="sub">${esc(tenNH(den.ngan_hang))} · ${esc(den.so_tai_khoan)} · ${esc(den.ten_chu_tk || '')} <button type="button" class="btn sec nho" data-chep="${esc(den.so_tai_khoan)}">Chép số TK</button></div>`
+      : `<div class="sub">${esc(den.ten)} chưa lưu số tài khoản (mục cuối trang Chia tiền).</div>`;
+    return `<div class="row" style="flex-wrap:wrap"><div style="flex:1"><b>${cham(tu)}${esc(tu.ten)} → ${cham(den)}${esc(den.ten)}</b><div class="amt">${vnd(x.so_tien)}</div>`
+      + (x.tu === toi.id ? `<div class="sub">Mày chuyển: mở app ngân hàng, quét mã (hoặc chụp màn hình rồi chọn ảnh).</div>${qr}` : '') + '</div>'
+      + (x.den === toi.id ? `<button class="btn main" data-nhan="${x.tu}|${x.so_tien}">Đã nhận</button>` : '') + '</div>';
+  }).join('') + `<p class="sub" style="margin:8px 0 0">${tra.length} lần chuyển là xong. Người nhận bấm "Đã nhận" khi tiền vào.</p>`
+    : '<p style="margin:0">Cả nhóm đã hòa, không ai nợ ai.</p>')
+    + (DN.length ? '<div class="sub" style="margin-top:10px"><b>Đã nhận gần đây</b></div>' + DN.slice(0, 5).map(x => `<div class="row"><span class="sub">${ngayNgan(x.tao_luc)}: ${esc(tenTV(x.den))} nhận ${vnd(x.so_tien)} từ ${esc(tenTV(x.tu))}</span>`
+      + (x.den === toi.id ? `<button class="btn sec nho" data-bo-nhan="${x.id}">Bỏ</button>` : '') + '</div>').join('') : '');
+
+  $('#ds-chi').innerHTML = KC.length ? KC.map(k => `<div class="row"><div><b>${esc(k.noi_dung)}</b><div class="sub">${ngayNgan(k.tao_luc)} · ${esc(tenTV(k.nguoi_tra))} trả, chia ${[...new Set(k.chia_cho)].length} người: ${k.chia_cho.map(i => esc(tenTV(i))).join(', ')}</div></div>`
+    + `<div style="text-align:right"><div class="amt">${vnd(k.so_tien)}</div>${[k.nguoi_ghi, k.nguoi_tra].includes(toi.id) ? `<button class="btn sec nho" data-xoa-chi="${k.id}" style="margin-top:4px">Xóa</button>` : ''}</div></div>`).join('')
+    : '<p class="sub" style="margin:0">Chưa có khoản nào.</p>';
+}
+
+async function ghiChi(e) {
+  e.preventDefault();
+  const so = docSoTien($('#c-tien').value), cho = [...document.querySelectorAll('#c-cho .chip.on')].map(b => +b.dataset.cho);
+  if (!so || so >= 1e9) return toast('Số tiền chưa đúng.');
+  if (!cho.length) return toast('Chọn ít nhất 1 người để chia.');
+  const { error } = await sb.from('khoan_chi').insert({ noi_dung: $('#c-noi').value.trim(), so_tien: so, nguoi_tra: +$('#c-tra').value, chia_cho: cho, nguoi_ghi: toi.id });
+  if (error) return toast('Chưa ghi được, kiểm tra mạng rồi thử lại.');
+  $('#c-noi').value = $('#c-tien').value = $('#c-xem').textContent = '';
+  toast(`Đã ghi ${vnd(so)}, chia ${cho.length} người`);
+  taiTien();
+}
+
+async function xoaChi(id) {
+  const k = KC.find(x => x.id === id);
+  if (!confirm(`Xóa khoản "${k?.noi_dung}" (${vnd(k?.so_tien || 0)})?`)) return;
+  const { error } = await sb.from('khoan_chi').delete().eq('id', id);
+  toast(error ? 'Chưa xóa được, thử lại nhé.' : 'Đã xóa khoản');
+  taiTien();
+}
+
+async function daNhan(tu, soTien) {
+  if (!confirm(`Xác nhận đã nhận ${vnd(soTien)} từ ${tenTV(tu)}?`)) return;
+  const { error } = await sb.from('thanh_toan').insert({ tu, den: toi.id, so_tien: soTien });
+  toast(error ? 'Chưa lưu được, thử lại nhé.' : `Đã ghi nhận ${vnd(soTien)} từ ${tenTV(tu)}`);
+  taiTien();
+}
+
+async function boNhan(id) {
+  if (!confirm('Bỏ lần "Đã nhận" này (khoản nợ sẽ hiện lại)?')) return;
+  const { error } = await sb.from('thanh_toan').delete().eq('id', id);
+  toast(error ? 'Chưa bỏ được, thử lại nhé.' : 'Đã bỏ');
+  taiTien();
+}
+
+async function luuTK(e) {
+  e.preventDefault();
+  const moi = { ngan_hang: $('#tk-nh').value, so_tai_khoan: $('#tk-so').value.replace(/\D/g, ''), ten_chu_tk: khongDau($('#tk-ten').value.trim()).toUpperCase() };
+  const { error } = await sb.from('thanh_vien').update(moi).eq('id', toi.id);
+  if (error) return toast(/so_tai_khoan/.test(error.message) ? 'Số tài khoản cần 6 đến 19 chữ số.' : 'Chưa lưu được, thử lại nhé.');
+  Object.assign(toi, moi);
+  $('#tk-ten').value = moi.ten_chu_tk;
+  toast('Đã lưu tài khoản nhận tiền');
+  veTien();
 }
 
 // ---------- Đăng nhập / kích hoạt ----------
@@ -427,6 +530,9 @@ if (!sb) {
   $('#form-nhanh').onsubmit = luuNhanh;
   $('#form-quan').onsubmit = luuQuan;
   $('#ds-quan').addEventListener('submit', e => { e.preventDefault(); suaQuan(e.target) });
+  $('#form-chi').onsubmit = ghiChi;
+  $('#form-tk').onsubmit = luuTK;
+  $('#c-tien').oninput = () => { const n = docSoTien($('#c-tien').value); $('#c-xem').textContent = n ? '= ' + vnd(n) : '' };
   $('#nut-mau').onclick = () => {
     const { y, m } = thang;
     $('#ds-truc').value = theoMau(+$('#mau-dau').value, +$('#mau-nghi').value, soNgay(y, m)).join(', ');
@@ -449,6 +555,11 @@ if (!sb) {
     else if (b.dataset.bau) bauQuan(+b.dataset.bau);
     else if (b.dataset.xoaQuan) xoaQuan(+b.dataset.xoaQuan);
     else if (b.id === 'nut-quay') quayQuan();
+    else if (b.dataset.cho) { b.classList.toggle('on'); b.classList.toggle('off'); b.setAttribute('aria-pressed', b.classList.contains('on')) }
+    else if (b.dataset.xoaChi) xoaChi(+b.dataset.xoaChi);
+    else if (b.dataset.nhan) daNhan(...b.dataset.nhan.split('|').map(Number));
+    else if (b.dataset.boNhan) boNhan(+b.dataset.boNhan);
+    else if (b.dataset.chep) navigator.clipboard.writeText(b.dataset.chep).then(() => toast('Đã chép số tài khoản'), () => prompt('Chép số tài khoản:', b.dataset.chep));
   });
   // gọi Supabase ngay trong hàm này có thể treo (theo tài liệu supabase-js), nên đẩy ra ngoài
   sb.auth.onAuthStateChange((_e, session) => setTimeout(() => hien(session)));

@@ -2,6 +2,13 @@
 
 Mỗi lần cập nhật: tăng số phiên bản ở chân trang `index.html` và ghi một dòng ở đây.
 
+## 0.7 · 06/12/2026
+- Thẻ Chia tiền: ghi khoản (nội dung, số tiền gõ "2450000" hay "2450k", ai trả, chia đều cho những ai). Tính bằng đồng chẵn, chia lẻ không lệch đồng nào.
+- Bảng dư/thiếu từng người; "Cách trả nhanh nhất" ghép người thiếu nhiều nhất với người dư nhiều nhất.
+- Người phải trả thấy mã VietQR (img.vietqr.io) đã điền sẵn số tiền và nội dung, kèm nút chép số tài khoản. Người nhận bấm "Đã nhận" để xóa nợ (bấm nhầm thì "Bỏ").
+- Mỗi bạn tự lưu tài khoản nhận tiền (ngân hàng, số tài khoản, tên chủ tài khoản).
+- Xóa khoản: người ghi hoặc người trả.
+
 ## 0.6 · 06/12/2026
 - Thanh chuyển thẻ ở đáy: Hẹn, Quán.
 - Sổ quán: tên, link, khu vực, có chỗ cho trẻ, ai giới thiệu, trạng thái (Muốn thử → Đã đi + sao/nhận xét → Quán ruột / Không quay lại). Quán "Muốn thử" lưu ≥ 60 ngày có nhãn vàng và nằm đầu sổ. Ai cũng sửa được trạng thái/sao/nhận xét; người giới thiệu mới xóa được.

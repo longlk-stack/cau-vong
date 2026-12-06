@@ -76,6 +76,9 @@ nav.the{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(46
 nav.the button{background:none;border:0;font:600 15px inherit;font-family:inherit;color:var(--mute);padding:10px 0;border-radius:12px;cursor:pointer;min-height:48px}
 nav.the button.on{color:var(--ink);background:var(--bg)}
 nav.the button:focus-visible{outline:3px solid var(--main)}
+.amt{font-weight:700;white-space:nowrap}.pos{color:#2f9a6a}.neg{color:#d9534f}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.qr{display:block;width:180px;max-width:100%;height:auto;margin:8px 0 4px;border-radius:10px;background:#fff}
 body:has(#lich:not([hidden])) .app{padding-bottom:76px}
 body:has(#lich:not([hidden])) .toast{bottom:92px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;z-index:9}
@@ -165,13 +168,46 @@ body:has(#lich:not([hidden])) .toast{bottom:92px}
       </form>
      </div>
 
-     <nav class="the" aria-label="Chuyển trang"><button data-v="hen" class="on">Hẹn</button><button data-v="quan">Quán</button></nav>
+     <div id="v-tien" hidden>
+      <h2>Chia tiền</h2>
+      <div class="card" id="bang-du"></div>
+      <h3>Cách trả nhanh nhất</h3>
+      <div class="card" id="cach-tra"></div>
+      <h3>Ghi khoản mới</h3>
+      <form class="card form" id="form-chi">
+        <label class="sub" for="c-noi">Khoản gì</label>
+        <input id="c-noi" maxlength="120" required placeholder="Ví dụ: lẩu tối 29/12">
+        <label class="sub" for="c-tien">Số tiền (đồng)</label>
+        <input id="c-tien" inputmode="numeric" required placeholder="Ví dụ: 2450000 hoặc 2450k">
+        <div class="sub" id="c-xem" aria-live="polite"></div>
+        <label class="sub" for="c-tra">Ai trả</label>
+        <select id="c-tra"></select>
+        <div class="sub">Chia đều cho</div>
+        <div class="hang" id="c-cho"></div>
+        <button class="btn main">Ghi và chia đều</button>
+      </form>
+      <h3>Các khoản đã ghi</h3>
+      <div class="card" id="ds-chi"></div>
+      <h3>Tài khoản nhận tiền của tao</h3>
+      <form class="card form" id="form-tk">
+        <label class="sub" for="tk-nh">Ngân hàng</label>
+        <select id="tk-nh" required></select>
+        <label class="sub" for="tk-so">Số tài khoản</label>
+        <input id="tk-so" inputmode="numeric" pattern="[0-9]{6,19}" title="6 đến 19 chữ số" required>
+        <label class="sub" for="tk-ten">Tên chủ tài khoản</label>
+        <input id="tk-ten" autocapitalize="characters" maxlength="60" required>
+        <button class="btn main">Lưu tài khoản</button>
+        <p class="sub" style="margin:0">Chỉ 5 đứa trong nhóm thấy, để app tạo mã VietQR khi có đứa chuyển tiền cho mày.</p>
+      </form>
+     </div>
+
+     <nav class="the" aria-label="Chuyển trang"><button data-v="hen" class="on">Hẹn</button><button data-v="quan">Quán</button><button data-v="tien">Chia tiền</button></nav>
     </div>
   </section>
 
-  <p class="ver">Cầu vồng · Phiên bản 0.6 · cập nhật 06/12/2026</p>
+  <p class="ver">Cầu vồng · Phiên bản 0.7 · cập nhật 06/12/2026</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=0.6"></script>
+<script type="module" src="app.js?v=0.7"></script>
 </body>
 </html>

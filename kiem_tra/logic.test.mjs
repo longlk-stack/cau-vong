@@ -1,6 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ngayStr, soNgay, thuDauThang, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan } from '../logic.js';
+import { ngayStr, soNgay, thuDauThang, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan, chiaDeu, soDu, cachTra, docSoTien, linkVietQR } from '../logic.js';
+
+test('chia tiền: chia đều không lệch đồng nào, số dư, ít lần chuyển, "Đã nhận" xóa nợ', () => {
+  assert.deepEqual(chiaDeu(100, [3, 1, 2, 1]), { 1: 34, 2: 33, 3: 33 });
+  const khoan = [
+    { nguoi_tra: 1, so_tien: 2450000, chia_cho: [1, 2, 3, 4, 5] },
+    { nguoi_tra: 4, so_tien: 320000, chia_cho: [2, 4] },
+    { nguoi_tra: 3, so_tien: 180000, chia_cho: [3, 5] },
+  ];
+  const b = soDu([1, 2, 3, 4, 5], khoan, []);
+  assert.deepEqual(b, { 1: 1960000, 2: -650000, 3: -400000, 4: -330000, 5: -580000 });
+  assert.equal(Object.values(b).reduce((s, v) => s + v, 0), 0);
+  const tra = cachTra(b);
+  assert.deepEqual(tra, [{ tu: 2, den: 1, so_tien: 650000 }, { tu: 5, den: 1, so_tien: 580000 }, { tu: 3, den: 1, so_tien: 400000 }, { tu: 4, den: 1, so_tien: 330000 }]);
+  const sau = soDu([1, 2, 3, 4, 5], khoan, [{ tu: 2, den: 1, so_tien: 650000 }]);
+  assert.equal(sau[2], 0);
+  assert.equal(cachTra(sau).length, 3);
+  // Lẻ 1 đồng vẫn khớp tổng; trả nhiều bên thì vẫn hòa hết
+  const b2 = soDu([1, 2, 3], [{ nguoi_tra: 1, so_tien: 100, chia_cho: [1, 2, 3] }, { nguoi_tra: 2, so_tien: 50, chia_cho: [3] }], []);
+  assert.equal(Object.values(b2).reduce((s, v) => s + v, 0), 0);
+  for (const t of cachTra(b2)) { b2[t.tu] += t.so_tien; b2[t.den] -= t.so_tien }
+  assert.deepEqual(b2, { 1: 0, 2: 0, 3: 0 });
+});
+
+test('đọc số tiền và link VietQR', () => {
+  assert.equal(docSoTien('2.450.000 đ'), 2450000);
+  assert.equal(docSoTien('450k'), 450000);
+  assert.equal(docSoTien('abc'), 0);
+  assert.equal(linkVietQR('970436', '0123456789', 490000, 'Cầu vồng Pid trả', 'Lê Bầu'),
+    'https://img.vietqr.io/image/970436-0123456789-compact2.png?amount=490000&addInfo=Cau%20vong%20Pid%20tra&accountName=LE%20BAU');
+});
 
 test('sổ quán: đề cử quán muốn thử lưu lâu nhất, thiếu thì thêm quán ruột; xếp sổ', () => {
   const Q = [

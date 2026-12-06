@@ -21,6 +21,9 @@ const ngayTruoc = n => new Date(Date.now() - n * 864e5).toISOString();
 DB.quan = [['Lẩu nấm Tú Xương', 'Quận 3', true, 2, 75, 'muon_thu'], ['Cơm niêu Sài Gòn', 'Phú Nhuận', true, 4, 20, 'muon_thu'],
   ['Bò tơ Tây Ninh', 'Bình Thạnh', false, 1, 95, 'muon_thu'], ['Pizza lò củi', 'Quận 1', true, 3, 10, 'quan_ruot'], ['Gà nướng Thảo Điền', 'Thủ Đức', true, 5, 40, 'muon_thu']]
   .map(([ten, khu_vuc, co_cho_tre, gioi_thieu_boi, n, trang_thai], i) => ({ id: 50 + i, ten, link: i === 0 ? 'https://maps.google.com/?q=lau+nam' : null, khu_vuc, co_cho_tre, gioi_thieu_boi, trang_thai, so_sao: null, nhan_xet: null, luu_luc: ngayTruoc(n) }));
+// Khoản chi mẫu như bản xem thử (chưa ai lưu số tài khoản, nên không tạo ảnh VietQR thật)
+DB.khoan_chi = [['Lẩu tối 12/12', 2450000, 1, [1, 2, 3, 4, 5]], ['Kem cho các cháu', 320000, 4, [2, 4]], ['Taxi về', 180000, 3, [3, 5]]]
+  .map(([noi_dung, so_tien, nguoi_tra, chia_cho], i) => ({ id: 70 + i, buoi_hen_id: null, noi_dung, so_tien, nguoi_tra, chia_cho, nguoi_ghi: nguoi_tra, tao_luc: ngayTruoc(3 - i) }));
 // Hàm chốt quán giống supabase/001_khoi_tao.sql
 window.__RPC = {
   chot_quan(DB, { p_buoi_hen }) {

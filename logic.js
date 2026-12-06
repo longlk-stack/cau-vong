@@ -60,6 +60,42 @@ export function chonDeCu(Q) {
 // Sổ quán hiển thị: "Muốn thử" lên đầu, trong mỗi nhóm quán lưu lâu hơn lên trước
 export const xepSoQuan = Q => [...Q].sort((a, b) => (b.trang_thai === 'muon_thu') - (a.trang_thai === 'muon_thu') || (a.luu_luc < b.luu_luc ? -1 : 1));
 
+// Chia tiền (đơn vị đồng, số nguyên). Chia đều; đồng lẻ dồn cho người id nhỏ trước để tổng luôn khớp.
+export function chiaDeu(soTien, chiaCho) {
+  const ds = [...new Set(chiaCho)].sort((a, b) => a - b), phan = Math.floor(soTien / ds.length), le = soTien - phan * ds.length;
+  return Object.fromEntries(ds.map((id, i) => [id, phan + (i < le ? 1 : 0)]));
+}
+// Dư (+ được nhận) / thiếu (− phải trả) của từng người, sau các khoản chi và các lần "Đã nhận"
+export function soDu(ids, khoan, daNhan) {
+  const b = Object.fromEntries(ids.map(i => [i, 0]));
+  for (const k of khoan) {
+    b[k.nguoi_tra] += k.so_tien;
+    for (const [i, v] of Object.entries(chiaDeu(k.so_tien, k.chia_cho))) b[i] -= v;
+  }
+  for (const t of daNhan) { b[t.tu] += t.so_tien; b[t.den] -= t.so_tien }
+  return b;
+}
+// Ít lần chuyển: ghép người thiếu nhiều nhất với người dư nhiều nhất (tham lam, như bản xem thử)
+export function cachTra(b) {
+  const xep = (a, c) => c.v - a.v || a.i - c.i;
+  const du = Object.entries(b).filter(([, v]) => v > 0).map(([i, v]) => ({ i: +i, v })).sort(xep);
+  const no = Object.entries(b).filter(([, v]) => v < 0).map(([i, v]) => ({ i: +i, v: -v })).sort(xep);
+  const kq = [];
+  while (du.length && no.length) {
+    const a = Math.min(du[0].v, no[0].v);
+    kq.push({ tu: no[0].i, den: du[0].i, so_tien: a });
+    if (!(du[0].v -= a)) du.shift();
+    if (!(no[0].v -= a)) no.shift();
+  }
+  return kq;
+}
+// "2.450.000", "2450000 đ" → 2450000; "450k" → 450000
+export const docSoTien = s => { const n = +String(s).replace(/\D/g, ''); return /k\s*$/i.test(String(s).trim()) ? n * 1000 : n };
+export const khongDau = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+// Ảnh mã VietQR (dịch vụ img.vietqr.io): người trả quét bằng app ngân hàng là điền sẵn số tiền, nội dung
+export const linkVietQR = (bin, stk, soTien, noiDung, ten) =>
+  `https://img.vietqr.io/image/${encodeURIComponent(bin)}-${encodeURIComponent(stk)}-compact2.png?amount=${soTien}&addInfo=${encodeURIComponent(khongDau(noiDung))}&accountName=${encodeURIComponent(khongDau(ten).toUpperCase())}`;
+
 // Danh sách ngày trực → trạng thái cả tháng: ngày trực, ngày kế là sau trực (nếu không trực tiếp)
 export function lichTuDanhSach(ds, n) {
   const tt = {};
