@@ -50,6 +50,16 @@ export function tinhHen(ngays, phieu, soNguoi) {
   return { ds, chot };
 }
 
+// Sổ quán
+export const soNgayLuu = (iso, bayGio = Date.now()) => Math.floor((bayGio - new Date(iso)) / 864e5);
+// Đề cử bình chọn: quán "Muốn thử" lưu lâu nhất lên trước (≥ 60 ngày tự nằm đầu), thiếu thì thêm quán ruột; tối đa 3
+export function chonDeCu(Q) {
+  const cu = (a, b) => (a.luu_luc < b.luu_luc ? -1 : 1);
+  return [...Q.filter(q => q.trang_thai === 'muon_thu').sort(cu), ...Q.filter(q => q.trang_thai === 'quan_ruot').sort(cu)].slice(0, 3).map(q => q.id);
+}
+// Sổ quán hiển thị: "Muốn thử" lên đầu, trong mỗi nhóm quán lưu lâu hơn lên trước
+export const xepSoQuan = Q => [...Q].sort((a, b) => (b.trang_thai === 'muon_thu') - (a.trang_thai === 'muon_thu') || (a.luu_luc < b.luu_luc ? -1 : 1));
+
 // Danh sách ngày trực → trạng thái cả tháng: ngày trực, ngày kế là sau trực (nếu không trực tiếp)
 export function lichTuDanhSach(ds, n) {
   const tt = {};

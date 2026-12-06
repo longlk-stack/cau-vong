@@ -16,6 +16,23 @@ for (const id of [2, 3, 4, 5]) for (let d = 1; d <= 28; d++) {
   const k = (d + id) % 4;
   if (k < 2) DB.lich_truc.push({ thanh_vien_id: id, ngay: `${Y}-${pad(M)}-${pad(d)}`, trang_thai: k ? 'sau_truc' : 'truc' });
 }
+// Sổ quán mẫu: lưu cách đây 75, 20, 95, 10, 40 ngày
+const ngayTruoc = n => new Date(Date.now() - n * 864e5).toISOString();
+DB.quan = [['Lẩu nấm Tú Xương', 'Quận 3', true, 2, 75, 'muon_thu'], ['Cơm niêu Sài Gòn', 'Phú Nhuận', true, 4, 20, 'muon_thu'],
+  ['Bò tơ Tây Ninh', 'Bình Thạnh', false, 1, 95, 'muon_thu'], ['Pizza lò củi', 'Quận 1', true, 3, 10, 'quan_ruot'], ['Gà nướng Thảo Điền', 'Thủ Đức', true, 5, 40, 'muon_thu']]
+  .map(([ten, khu_vuc, co_cho_tre, gioi_thieu_boi, n, trang_thai], i) => ({ id: 50 + i, ten, link: i === 0 ? 'https://maps.google.com/?q=lau+nam' : null, khu_vuc, co_cho_tre, gioi_thieu_boi, trang_thai, so_sao: null, nhan_xet: null, luu_luc: ngayTruoc(n) }));
+// Hàm chốt quán giống supabase/001_khoi_tao.sql
+window.__RPC = {
+  chot_quan(DB, { p_buoi_hen }) {
+    const b = DB.buoi_hen.find(x => x.id === p_buoi_hen);
+    if (b && !b.quan_chot && b.han_quan && new Date(b.han_quan) <= new Date() && b.de_cu_quan.length) {
+      const dem = q => DB.phieu_quan.filter(p => p.buoi_hen_id === b.id && p.quan_id === q).length;
+      const max = Math.max(...b.de_cu_quan.map(dem)), hoa = b.de_cu_quan.filter(q => dem(q) === max);
+      b.quan_chot = hoa[Math.floor(Math.random() * hoa.length)];
+    }
+    return { data: b?.quan_chot ?? null, error: null };
+  },
+};
 const KHOA = { lich_truc: ['thanh_vien_id', 'ngay'], phieu_ngay: ['buoi_hen_ngay_id', 'thanh_vien_id'], phieu_quan: ['buoi_hen_id', 'thanh_vien_id'] };
 const MAC_DINH = { lich_truc: { thanh_vien_id: TOI }, buoi_hen: { nguoi_tao: TOI, de_cu_quan: [], han_quan: null, quan_chot: null, tieu_de: 'Buổi hẹn Cầu vồng' },
   buoi_hen_ngay: { buoi: 'toi' }, phieu_ngay: { thanh_vien_id: TOI, di_cung: [] }, quan: { gioi_thieu_boi: TOI, trang_thai: 'muon_thu', co_cho_tre: false },

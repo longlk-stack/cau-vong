@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ngayStr, soNgay, thuDauThang, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen } from '../logic.js';
+import { ngayStr, soNgay, thuDauThang, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan } from '../logic.js';
+
+test('sổ quán: đề cử quán muốn thử lưu lâu nhất, thiếu thì thêm quán ruột; xếp sổ', () => {
+  const Q = [
+    { id: 1, trang_thai: 'muon_thu', luu_luc: '2026-11-20' }, { id: 2, trang_thai: 'quan_ruot', luu_luc: '2026-01-01' },
+    { id: 3, trang_thai: 'muon_thu', luu_luc: '2026-08-01' }, { id: 4, trang_thai: 'khong_quay_lai', luu_luc: '2025-01-01' },
+    { id: 5, trang_thai: 'da_di', luu_luc: '2025-06-01' },
+  ];
+  assert.deepEqual(chonDeCu(Q), [3, 1, 2]);
+  assert.deepEqual(chonDeCu(Q.slice(0, 1)), [1]);
+  assert.deepEqual(xepSoQuan(Q).map(q => q.id), [3, 1, 4, 5, 2]);
+  assert.equal(soNgayLuu('2026-10-01T00:00:00Z', Date.parse('2026-12-01T00:00:00Z')), 61);
+});
 
 test('buổi hẹn: chỉ chốt khi đủ cả nhóm, nhiều ngày đủ thì lấy ngày sớm nhất', () => {
   const ngays = [{ id: 1, ngay: '2027-01-09' }, { id: 2, ngay: '2027-01-03' }, { id: 3, ngay: '2027-01-05' }];

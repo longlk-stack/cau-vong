@@ -65,6 +65,19 @@ select{font:16px inherit;font-family:inherit;padding:8px;border-radius:10px;bord
 .chip.off{opacity:.45}.chip.on{border-color:var(--ink)}.chip:focus-visible{outline:3px solid var(--main);outline-offset:2px}
 .fam{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .chot-bao{background:#f2a93b33;border-radius:12px;padding:10px 12px;margin:10px 0 0}
+input[type=checkbox]{width:auto;min-height:0;vertical-align:-2px;margin-right:6px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--line);margin:3px 4px 0 0}
+.tag.warn{background:#f2c14e;color:#2e2823}
+a{color:var(--main)}
+details.quan{border-top:1px solid var(--line);padding:10px 0}details.quan:first-of-type{border-top:0}
+details.quan summary{cursor:pointer;list-style:none}details.quan summary::-webkit-details-marker{display:none}
+details.quan[open] summary{margin-bottom:8px}
+nav.the{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(460px,100%);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.the button{background:none;border:0;font:600 15px inherit;font-family:inherit;color:var(--mute);padding:10px 0;border-radius:12px;cursor:pointer;min-height:48px}
+nav.the button.on{color:var(--ink);background:var(--bg)}
+nav.the button:focus-visible{outline:3px solid var(--main)}
+body:has(#lich:not([hidden])) .app{padding-bottom:76px}
+body:has(#lich:not([hidden])) .toast{bottom:92px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;z-index:9}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -108,6 +121,7 @@ select{font:16px inherit;font-family:inherit;padding:8px;border-radius:10px;bord
   <section id="trong" hidden>
     <div class="dau"><span id="chao"></span><button class="btn sec nho" id="nut-thoat">Đăng xuất</button></div>
     <div id="lich" hidden>
+     <div id="v-hen">
       <h2>Hẹn ngày theo lịch trực</h2>
       <div class="card">
         <div class="thang"><button class="btn sec nho" data-thang="-1" aria-label="Tháng trước">‹</button><b id="ten-thang"></b><button class="btn sec nho" data-thang="1" aria-label="Tháng sau">›</button></div>
@@ -129,12 +143,35 @@ select{font:16px inherit;font-family:inherit;padding:8px;border-radius:10px;bord
         <button class="btn main">Lưu lịch tháng này</button>
         <p class="sub" style="margin:0">Ghi đè lịch cả tháng của mày: ngày trong danh sách là Trực, ngày kế tiếp tự thành Sau trực, còn lại là Rảnh.</p>
       </form>
+     </div>
+
+     <div id="v-quan" hidden>
+      <h2>Chọn quán</h2>
+      <div class="card" id="quan-binh"></div>
+      <div class="card"><button class="btn sec" id="nut-quay" style="width:100%">Quay ngẫu nhiên 1 quán</button><div id="quay-ra" role="status" style="margin-top:8px"></div></div>
+      <h3>Sổ quán muốn thử (<span id="so-quan">0</span>)</h3>
+      <div class="card" id="ds-quan"></div>
+      <h3>Lưu quán mới</h3>
+      <form class="card form" id="form-quan">
+        <label class="sub" for="q-ten">Tên quán</label>
+        <input id="q-ten" maxlength="120" required>
+        <label class="sub" for="q-link">Link (Google Maps, Facebook, TikTok)</label>
+        <input id="q-link" inputmode="url" autocapitalize="none" placeholder="Dán link vào đây">
+        <label class="sub" for="q-khu">Khu vực</label>
+        <input id="q-khu" list="khu-ds" maxlength="60" placeholder="Ví dụ: Quận 3">
+        <datalist id="khu-ds"><option>Quận 1</option><option>Quận 3</option><option>Phú Nhuận</option><option>Bình Thạnh</option><option>Thủ Đức</option></datalist>
+        <label class="sub"><input type="checkbox" id="q-tre"> Có chỗ cho trẻ</label>
+        <button class="btn main">Lưu vào sổ</button>
+      </form>
+     </div>
+
+     <nav class="the" aria-label="Chuyển trang"><button data-v="hen" class="on">Hẹn</button><button data-v="quan">Quán</button></nav>
     </div>
   </section>
 
-  <p class="ver">Cầu vồng · Phiên bản 0.5 · cập nhật 06/12/2026</p>
+  <p class="ver">Cầu vồng · Phiên bản 0.6 · cập nhật 06/12/2026</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=0.5"></script>
+<script type="module" src="app.js?v=0.6"></script>
 </body>
 </html>

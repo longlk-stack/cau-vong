@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=0.5';
-import { pad, ngayStr, soNgay, thuDauThang, homNay, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen } from './logic.js?v=0.5';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=0.6';
+import { pad, ngayStr, soNgay, thuDauThang, homNay, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan } from './logic.js?v=0.6';
 
 const $ = s => document.querySelector(s);
 const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -18,6 +18,8 @@ let L = {};                                    // lịch tháng đang xem: L[id]
 const t0 = new Date(); let thang = { y: t0.getFullYear(), m: t0.getMonth() + 1 };
 let NN = [];                                   // người nhà ("Nhà tao") của cả nhóm
 let BH = null, HN = [], PH = [];               // buổi hẹn mới nhất, các ngày của nó, phiếu "Tao đi"
+let Q = [], PQ = [];                           // sổ quán; phiếu bình chọn quán của buổi hẹn BH
+const daGoiChot = new Set();                   // buổi hẹn đã nhờ máy chủ chốt quán (gọi một lần)
 let kenh = null;
 const hen = {};                                // hẹn giờ tải lại, gom thay đổi dồn dập
 const taiSau = (ten, viec) => { clearTimeout(hen[ten]); hen[ten] = setTimeout(viec, 600) };
@@ -47,13 +49,15 @@ async function hien(session) {
   TV = data;
   NN = (await sb.from('nguoi_nha').select('id, thanh_vien_id, ten').order('id')).data || [];
   await taiLich();
+  await taiQuan();
   await taiHen();
   // Bạn khác sửa gì thì tải lại phần đó
   const nghe = (k, bang, viec) => k.on('postgres_changes', { event: '*', schema: 'public', table: bang }, () => taiSau(bang, viec));
   if (!kenh) {
     kenh = sb.channel('cau-vong');
     nghe(kenh, 'lich_truc', taiLich);
-    for (const b of ['buoi_hen', 'buoi_hen_ngay', 'phieu_ngay']) nghe(kenh, b, taiHen);
+    nghe(kenh, 'quan', taiQuan);
+    for (const b of ['buoi_hen', 'buoi_hen_ngay', 'phieu_ngay', 'phieu_quan']) nghe(kenh, b, taiHen);
     kenh.subscribe();
   }
 }
@@ -152,16 +156,18 @@ function luuNhanh(e) {
 
 // ---------- Buổi hẹn: "Tao đi" + "Nhà tao" ----------
 async function taiHen() {
-  const { data: bh, error } = await sb.from('buoi_hen').select('id, nguoi_tao, han_chot').order('tao_luc', { ascending: false }).limit(1).maybeSingle();
+  const { data: bh, error } = await sb.from('buoi_hen').select('id, nguoi_tao, han_chot, de_cu_quan, han_quan, quan_chot').order('tao_luc', { ascending: false }).limit(1).maybeSingle();
   if (error) return toast('Chưa tải được buổi hẹn, kiểm tra mạng rồi mở lại app.');
-  let hn = [], ph = [];
+  let hn = [], ph = [], pq = [];
   if (bh) {
     hn = (await sb.from('buoi_hen_ngay').select('id, ngay, buoi').eq('buoi_hen_id', bh.id).order('ngay')).data || [];
     if (hn.length) ph = (await sb.from('phieu_ngay').select('buoi_hen_ngay_id, thanh_vien_id, di_cung').in('buoi_hen_ngay_id', hn.map(n => n.id))).data || [];
+    pq = (await sb.from('phieu_quan').select('thanh_vien_id, quan_id').eq('buoi_hen_id', bh.id)).data || [];
   }
-  [BH, HN, PH] = [bh, hn, ph];
+  [BH, HN, PH, PQ] = [bh, hn, ph, pq];
   veHen();
   veLich();   // tô ngày đã chốt trên lịch
+  veBinhQuan();
 }
 
 const nhaCua = p => (p?.di_cung || []).map(id => NN.find(x => x.id === id)?.ten).filter(Boolean);
@@ -243,6 +249,135 @@ async function huyHen() {
   taiHen();
 }
 
+// ---------- Sổ quán + bình chọn quán ----------
+const TT_QUAN = { muon_thu: 'Muốn thử', da_di: 'Đã đi', quan_ruot: 'Quán ruột', khong_quay_lai: 'Không quay lại' };
+const SAO = n => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
+const chuanLink = s => { s = (s || '').trim(); return !s ? null : /^https?:\/\//i.test(s) ? s : 'https://' + s };
+const timQuan = id => Q.find(q => q.id === id);
+const linkQuan = q => (q?.link ? ` · <a href="${esc(q.link)}" target="_blank" rel="noopener">Mở link ↗</a>` : '');
+
+async function taiQuan() {
+  const { data, error } = await sb.from('quan').select('id, ten, link, khu_vuc, co_cho_tre, gioi_thieu_boi, trang_thai, so_sao, nhan_xet, luu_luc').order('luu_luc');
+  if (error) return toast('Chưa tải được sổ quán, kiểm tra mạng rồi mở lại app.');
+  Q = data;
+  veQuan();
+  veBinhQuan();
+}
+
+function veQuan() {
+  // Đang gõ dở trong sổ quán thì chờ, vẽ lại sẽ làm mất chữ đang gõ
+  if ($('#ds-quan').contains(document.activeElement)) return taiSau('veQuan', veQuan);
+  const mo = new Set([...document.querySelectorAll('details.quan[open]')].map(d => d.dataset.id));
+  $('#so-quan').textContent = Q.length;
+  $('#ds-quan').innerHTML = Q.length ? xepSoQuan(Q).map(q => {
+    const ngay = soNgayLuu(q.luu_luc), lau = q.trang_thai === 'muon_thu' && ngay >= 60;
+    return `<details class="quan" data-id="${q.id}"${mo.has(String(q.id)) ? ' open' : ''}><summary><b>${esc(q.ten)}</b><div>`
+      + (q.khu_vuc ? `<span class="tag">${esc(q.khu_vuc)}</span>` : '') + (q.co_cho_tre ? '<span class="tag">Có chỗ trẻ</span>' : '')
+      + `<span class="tag">${TT_QUAN[q.trang_thai]}</span>` + (lau ? `<span class="tag warn">Lưu ${ngay} ngày chưa đi</span>` : '')
+      + `</div><div class="sub">${esc(tenTV(q.gioi_thieu_boi))} giới thiệu${q.so_sao ? ' · ' + SAO(q.so_sao) : ''}${q.nhan_xet ? ' · “' + esc(q.nhan_xet) + '”' : ''}${linkQuan(q)}</div></summary>`
+      + `<form class="form" data-sua-quan="${q.id}">`
+      + `<label class="sub">Trạng thái <select name="trang_thai">${Object.entries(TT_QUAN).map(([k, v]) => `<option value="${k}"${k === q.trang_thai ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`
+      + `<label class="sub">Chấm sao <select name="so_sao"><option value="">Chưa chấm</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}"${n === q.so_sao ? ' selected' : ''}>${SAO(n)}</option>`).join('')}</select></label>`
+      + `<label class="sub">Nhận xét <input name="nhan_xet" maxlength="500" value="${esc(q.nhan_xet || '')}"></label>`
+      + `<label class="sub">Link <input name="link" inputmode="url" autocapitalize="none" value="${esc(q.link || '')}"></label>`
+      + `<div class="hang"><button class="btn main nho">Lưu</button>${q.gioi_thieu_boi === toi.id ? `<button type="button" class="btn sec nho" data-xoa-quan="${q.id}">Xóa khỏi sổ</button>` : ''}</div></form></details>`;
+  }).join('') : '<p class="sub" style="margin:0">Sổ còn trống. Lưu quán đầu tiên ở dưới nhé.</p>';
+}
+
+function veBinhQuan() {
+  const e = $('#quan-binh');
+  if (!BH) { e.innerHTML = '<p class="sub" style="margin:0">Chưa có buổi hẹn. Tạo buổi hẹn ở thẻ Hẹn trước, rồi bình chọn quán cho buổi đó.</p>'; return; }
+  const { chot } = tinhHen(HN, PH, TV.length);
+  const dau = `<div class="sub">Cho buổi hẹn ${chot ? `${thuNgayStr(chot.ngay)}, ${BUOI[chot.buoi] || chot.buoi}` : 'đang bình chọn ngày'}</div>`;
+  if (BH.quan_chot) {
+    const q = timQuan(BH.quan_chot);
+    e.innerHTML = dau + `<p class="chot-bao"><b>Đã chốt quán: ${q ? esc(q.ten) : '(quán đã xóa khỏi sổ)'}</b>${q?.khu_vuc ? ' · ' + esc(q.khu_vuc) : ''}${linkQuan(q)}</p>`;
+    return;
+  }
+  const deCu = (BH.de_cu_quan || []).map(timQuan).filter(Boolean);
+  if (!deCu.length) {
+    const se = chonDeCu(Q).map(timQuan);
+    e.innerHTML = dau + (se.length
+      ? `<p style="margin:6px 0">Chưa bình chọn quán. App sẽ đề cử: ${se.map(q => esc(q.ten)).join(', ')} (quán lưu lâu chưa đi được ưu tiên).</p>`
+        + `<div class="hang"><select id="quan-han" aria-label="Hạn bình chọn"><option value="2">Chốt sau 2 giờ</option><option value="6" selected>Chốt sau 6 giờ</option><option value="24">Chốt sau 24 giờ</option></select>`
+        + `<button class="btn main" data-lap-binh>Lập bình chọn ${se.length} quán</button></div>`
+      : '<p class="sub" style="margin:6px 0 0">Sổ chưa có quán "Muốn thử" hay "Quán ruột" nào. Lưu quán ở dưới trước nhé.</p>');
+    return;
+  }
+  const het = new Date(BH.han_quan) <= new Date();
+  // Hết giờ: nhờ máy chủ chốt (nhiều phiếu nhất, hòa bốc ngẫu nhiên; chốt một lần cho cả nhóm)
+  if (het && !daGoiChot.has(BH.id)) {
+    daGoiChot.add(BH.id);
+    sb.rpc('chot_quan', { p_buoi_hen: BH.id }).then(({ error }) => (error ? toast('Chưa chốt được quán, mở lại app nhé.') : taiHen()));
+  }
+  const cua = PQ.find(p => p.thanh_vien_id === toi.id)?.quan_id;
+  e.innerHTML = dau + `<div class="sub">Hạn bình chọn ${hanStr(BH.han_quan)}${het ? ', đang chốt…' : ''}</div>`
+    + deCu.map(q => {
+      const ai = PQ.filter(p => p.quan_id === q.id);
+      return `<div class="row"><div style="flex:1"><b>${esc(q.ten)}</b>${q.khu_vuc ? ` <span class="sub">· ${esc(q.khu_vuc)}</span>` : ''}`
+        + `<div class="bar"><i style="width:${ai.length / TV.length * 100}%"></i></div><div class="sub">${ai.length} phiếu${ai.length ? ': ' + ai.map(p => esc(tenTV(p.thanh_vien_id))).join(', ') : ''}</div></div>`
+        + `<button class="btn ${cua === q.id ? 'main' : 'sec'}" data-bau="${q.id}"${het ? ' disabled' : ''}>${cua === q.id ? 'Chọn ✓' : 'Chọn'}</button></div>`;
+    }).join('')
+    + '<p class="sub" style="margin:8px 0 0">Mỗi đứa 1 phiếu, đổi được trước hạn. Hết giờ app tự chốt quán nhiều phiếu nhất; hòa thì bốc ngẫu nhiên.</p>';
+}
+
+async function lapBinh() {
+  const ids = chonDeCu(Q), gio = +$('#quan-han').value;
+  const { error } = await sb.from('buoi_hen').update({ de_cu_quan: ids, han_quan: new Date(Date.now() + gio * 3600e3).toISOString() }).eq('id', BH.id);
+  toast(error ? 'Chưa lập được bình chọn, thử lại nhé.' : `Đã lập bình chọn, hạn ${gio} giờ. Nhắn cả nhóm vào chọn nhé`);
+  taiHen();
+}
+
+function bauQuan(qid) {
+  PQ = [...PQ.filter(p => p.thanh_vien_id !== toi.id), { thanh_vien_id: toi.id, quan_id: qid }];
+  veBinhQuan();
+  ghi(async () => {
+    const { error } = await sb.from('phieu_quan').upsert({ buoi_hen_id: BH.id, thanh_vien_id: toi.id, quan_id: qid });
+    if (error) { toast('Chưa lưu được phiếu (có thể đã hết giờ).'); taiHen(); }
+  });
+}
+
+async function luuQuan(e) {
+  e.preventDefault();
+  const { error } = await sb.from('quan').insert({
+    ten: $('#q-ten').value.trim(), link: chuanLink($('#q-link').value), khu_vuc: $('#q-khu').value.trim() || null,
+    co_cho_tre: $('#q-tre').checked, gioi_thieu_boi: toi.id,
+  });
+  if (error) return toast(/link/.test(error.message) ? 'Link phải bắt đầu bằng http:// hoặc https://' : 'Chưa lưu được quán, thử lại nhé.');
+  e.target.reset();
+  toast('Đã lưu vào sổ quán');
+  taiQuan();
+}
+
+async function suaQuan(form) {
+  const f = new FormData(form);
+  const { error } = await sb.from('quan').update({
+    trang_thai: f.get('trang_thai'), so_sao: +f.get('so_sao') || null, nhan_xet: f.get('nhan_xet').trim() || null, link: chuanLink(f.get('link')),
+  }).eq('id', +form.dataset.suaQuan);
+  document.activeElement?.blur();
+  toast(error ? (/link/.test(error.message) ? 'Link phải bắt đầu bằng http:// hoặc https://' : 'Chưa lưu được, thử lại nhé.') : 'Đã lưu');
+  taiQuan();
+}
+
+async function xoaQuan(id) {
+  if (!confirm(`Xóa "${timQuan(id)?.ten}" khỏi sổ quán?`)) return;
+  const { error } = await sb.from('quan').delete().eq('id', id);
+  toast(error ? 'Chưa xóa được, thử lại nhé.' : 'Đã xóa khỏi sổ');
+  taiQuan();
+}
+
+function quayQuan() {
+  const c = Q.filter(q => q.trang_thai !== 'khong_quay_lai');
+  const q = c[Math.floor(Math.random() * c.length)];
+  $('#quay-ra').innerHTML = q ? `Quay trúng: <b>${esc(q.ten)}</b>${q.khu_vuc ? ` <span class="sub">(${esc(q.khu_vuc)})</span>` : ''}${linkQuan(q)}` : 'Sổ quán còn trống.';
+}
+
+function doiThe(v) {
+  document.querySelectorAll('nav.the button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  for (const x of ['hen', 'quan']) $('#v-' + x).hidden = x !== v;
+  scrollTo(0, 0);
+}
+
 // ---------- Đăng nhập / kích hoạt ----------
 // Gửi form: khóa nút trong lúc chờ, báo lỗi dễ hiểu
 const guiForm = (form, lam) => form.onsubmit = async e => {
@@ -290,6 +425,8 @@ if (!sb) {
 
   $('#nut-thoat').onclick = () => sb.auth.signOut();
   $('#form-nhanh').onsubmit = luuNhanh;
+  $('#form-quan').onsubmit = luuQuan;
+  $('#ds-quan').addEventListener('submit', e => { e.preventDefault(); suaQuan(e.target) });
   $('#nut-mau').onclick = () => {
     const { y, m } = thang;
     $('#ds-truc').value = theoMau(+$('#mau-dau').value, +$('#mau-nghi').value, soNgay(y, m)).join(', ');
@@ -307,6 +444,11 @@ if (!sb) {
     else if (b.dataset.di) chonDi(+b.dataset.di);
     else if (b.dataset.nha) chonNha(...b.dataset.nha.split('|').map(Number));
     else if (b.hasAttribute('data-huy-hen')) huyHen();
+    else if (b.dataset.v) doiThe(b.dataset.v);
+    else if (b.hasAttribute('data-lap-binh')) lapBinh();
+    else if (b.dataset.bau) bauQuan(+b.dataset.bau);
+    else if (b.dataset.xoaQuan) xoaQuan(+b.dataset.xoaQuan);
+    else if (b.id === 'nut-quay') quayQuan();
   });
   // gọi Supabase ngay trong hàm này có thể treo (theo tài liệu supabase-js), nên đẩy ra ngoài
   sb.auth.onAuthStateChange((_e, session) => setTimeout(() => hien(session)));

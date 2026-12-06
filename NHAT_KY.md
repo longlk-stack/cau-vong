@@ -2,6 +2,12 @@
 
 Mỗi lần cập nhật: tăng số phiên bản ở chân trang `index.html` và ghi một dòng ở đây.
 
+## 0.6 · 06/12/2026
+- Thanh chuyển thẻ ở đáy: Hẹn, Quán.
+- Sổ quán: tên, link, khu vực, có chỗ cho trẻ, ai giới thiệu, trạng thái (Muốn thử → Đã đi + sao/nhận xét → Quán ruột / Không quay lại). Quán "Muốn thử" lưu ≥ 60 ngày có nhãn vàng và nằm đầu sổ. Ai cũng sửa được trạng thái/sao/nhận xét; người giới thiệu mới xóa được.
+- Bình chọn quán cho buổi hẹn mới nhất: app đề cử 3 quán (lưu lâu chưa đi trước, thiếu thì thêm quán ruột), hạn 2/6/24 giờ, mỗi đứa 1 phiếu đổi được trước hạn. Hết giờ máy chủ tự chốt quán nhiều phiếu nhất, hòa thì bốc ngẫu nhiên.
+- Nút quay ngẫu nhiên 1 quán (bỏ qua quán "Không quay lại").
+
 ## 0.5 · 06/12/2026
 - Buổi hẹn: tạo từ tối đa 3 ngày đẹp nhất, chọn buổi (tối/trưa/cả ngày) và hạn chốt (24/48/72 giờ).
 - Mỗi bạn bấm "Tao đi" từng ngày; sau đó chọn "Nhà tao" (người nhà đi cùng). Mỗi ngày hiện "x/5 đi, thêm y người nhà: Bầu (+Huta); …".

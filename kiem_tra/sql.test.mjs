@@ -89,6 +89,11 @@ test('bình chọn quán: chỉ quán đề cử, hết giờ chốt nhiều phi
   const q = [];
   for (const [ai, ten] of [[1,'A'],[2,'B'],[3,'C'],[4,'D']])
     q.push((await as(ai, `insert into quan (ten) values ($1) returning id`, [ten])).rows[0].id);
+  await assert.rejects(as(1, `insert into quan (ten, gioi_thieu_boi) values ('X', 2)`), /row-level security/);
+  assert.equal((await as(3, `update quan set trang_thai = 'da_di', so_sao = 4, nhan_xet = 'ngon' where id = $1`, [q[0]])).affectedRows, 1);
+  await assert.rejects(as(3, `update quan set gioi_thieu_boi = 3 where id = $1`, [q[0]]), /permission denied/);
+  assert.equal((await as(3, `delete from quan where id = $1`, [q[0]])).affectedRows, 0);
+  await sa(`update quan set trang_thai = 'muon_thu' where id = $1`, [q[0]]);
   const bh = (await as(2, `insert into buoi_hen (han_chot) values (now() + interval '1 day') returning id`)).rows[0].id;
   await as(5, `update buoi_hen set de_cu_quan = $2::bigint[], han_quan = now() + interval '1 hour' where id = $1`, [bh, q.slice(0, 3)]);
   for (const [ai, qi] of [[1,0],[2,0],[3,1]])
