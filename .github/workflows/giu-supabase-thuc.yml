@@ -1,0 +1,12 @@
+# Gọi nhẹ Supabase mỗi ngày: dự án miễn phí tự tạm dừng nếu 1 tuần không có hoạt động.
+name: Giu Supabase thuc
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+jobs:
+  goi:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS -o /dev/null -w "auth %{http_code}\n" "https://pnwhvncloiiumigtncby.supabase.co/auth/v1/health" -H "apikey: sb_publishable_aQHG6IndVx_gc4_f3t39oA_V_Xez4od"
+      - run: curl -sS -o /dev/null -w "rest %{http_code}\n" "https://pnwhvncloiiumigtncby.supabase.co/rest/v1/thanh_vien?select=id&limit=1" -H "apikey: sb_publishable_aQHG6IndVx_gc4_f3t39oA_V_Xez4od"

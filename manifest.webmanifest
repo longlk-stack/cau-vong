@@ -1,0 +1,15 @@
+{
+  "name": "Cầu vồng",
+  "short_name": "Cầu vồng",
+  "description": "Sổ hẹn của nhóm bạn thân Cầu vồng",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4EADB",
+  "theme_color": "#F4EADB",
+  "icons": [
+    { "src": "hinh/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "hinh/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

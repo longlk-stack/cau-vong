@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cầu vồng</title>
+<meta name="description" content="Sổ hẹn của nhóm bạn thân Cầu vồng">
+<meta name="theme-color" content="#F4EADB">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="hinh/icon-192.png">
+<link rel="apple-touch-icon" href="hinh/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cầu vồng">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Giữ đúng hướng giao diện bản xem thử 0.2: nền giấy be, chữ nâu đậm, xanh lá là nút chính, 7 màu cầu vồng làm điểm nhấn */
+:root{color-scheme:light dark;--bg:light-dark(#f4eadb,#1f1b17);--card:light-dark(#fffaf2,#2a251f);--ink:light-dark(#2e2823,#f1e8dc);--mute:light-dark(#76695b,#b3a593);--line:light-dark(#e3d4bf,#3b342c);--main:#2f9a6a;--done:#f2a93b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.app{max-width:460px;margin:0 auto;min-height:100vh;position:relative}
+.cover{position:relative;height:230px;overflow:hidden;border-radius:0 0 22px 22px}
+.cover img{width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+.cover div{position:absolute;inset:auto 0 0 0;padding:40px 18px 14px;background:linear-gradient(transparent,rgba(30,24,18,.78));color:#fff}
+.cover h1{margin:0;font-size:32px;line-height:1.05}
+.cover p{margin:2px 0 0;font-size:14px;opacity:.9}
+.bow{display:flex;height:6px}.bow i{flex:1}
+section{padding:14px 16px}
+h2{font-size:22px;margin:6px 0 10px;line-height:1.15}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.sub{font-size:13px;color:var(--mute)}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:12px;padding:10px 16px;font:600 15px inherit;font-family:inherit;cursor:pointer;min-height:44px}
+.btn.sec{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.main{background:var(--main);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+input{font:16px inherit;font-family:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+.form{display:grid;gap:6px}.form .btn{margin-top:8px}
+.loi{color:#d9534f}
+.ver{text-align:center;font-size:13px;color:var(--mute);margin:8px 16px 24px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="cover"><img alt="Tranh cả nhóm Cầu vồng dưới tán cây" src="hinh/anh-nhom-cau-vong-nho.webp"><div><h1>Cầu vồng</h1><p>Good people, Good times</p></div></div>
+  <div class="bow"><i style="background:#F25F5C"></i><i style="background:#F79D3C"></i><i style="background:#F2C14E"></i><i style="background:#4CB38A"></i><i style="background:#2A9DA5"></i><i style="background:#5B7FDB"></i><i style="background:#8E6BD8"></i></div>
+
+  <section id="dang-nhap">
+    <div class="card">
+      <form class="form" id="form-vao">
+        <h2>Vào sổ hẹn</h2>
+        <p style="margin:0 0 6px">Đăng nhập một lần, lần sau mở là vào luôn.</p>
+        <label class="sub" for="ten-dn">Tên đăng nhập</label>
+        <input id="ten-dn" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ví dụ: CauvongBau" required>
+        <label class="sub" for="mat-khau">Mật khẩu</label>
+        <input id="mat-khau" type="password" autocomplete="current-password" required>
+        <button class="btn main" disabled>Vào</button>
+        <button type="button" class="btn sec" data-doi="kich">Lần đầu dùng? Kích hoạt tài khoản</button>
+      </form>
+      <form class="form" id="form-kich" hidden>
+        <h2>Kích hoạt tài khoản</h2>
+        <p style="margin:0 0 6px">Gõ tên đăng nhập và mã kích hoạt anh Bầu đưa, rồi tự đặt mật khẩu của mày.</p>
+        <label class="sub" for="k-ten">Tên đăng nhập</label>
+        <input id="k-ten" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ví dụ: CauvongBau" required>
+        <label class="sub" for="k-ma">Mã kích hoạt</label>
+        <input id="k-ma" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        <label class="sub" for="k-mk">Mật khẩu mới (ít nhất 6 ký tự)</label>
+        <input id="k-mk" type="password" autocomplete="new-password" minlength="6" required>
+        <label class="sub" for="k-mk2">Gõ lại mật khẩu mới</label>
+        <input id="k-mk2" type="password" autocomplete="new-password" minlength="6" required>
+        <button class="btn main" disabled>Kích hoạt</button>
+        <button type="button" class="btn sec" data-doi="vao">Đã kích hoạt rồi? Đăng nhập</button>
+      </form>
+      <p class="sub" id="bao" role="status" style="margin:10px 0 0"></p>
+    </div>
+  </section>
+
+  <section id="trong" hidden>
+    <div class="card">
+      <h2 id="chao"></h2>
+      <p style="margin:0 0 12px">Lịch trực, buổi hẹn, sổ quán và chia tiền sẽ lần lượt có ở các bản tới.</p>
+      <button class="btn sec" id="nut-thoat">Đăng xuất</button>
+    </div>
+  </section>
+
+  <p class="ver">Cầu vồng · Phiên bản 0.3 · cập nhật 06/12/2026</p>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
