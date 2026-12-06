@@ -1,5 +1,5 @@
 // Phần tính toán thuần (không đụng giao diện hay máy chủ) để kiểm tra được bằng `npm test`.
-// Lịch: L[idThanhVien][ 'YYYY-MM-DD' ] = 'truc' | 'sau_truc'; không có = rảnh.
+// Lịch: L[idThanhVien][ 'YYYY-MM-DD' ] = 'truc' | 'sau_truc' | 'ban'; không có = rảnh.
 
 export const pad = n => String(n).padStart(2, '0');
 export const ngayStr = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;          // m tính từ 1
@@ -7,27 +7,31 @@ export const soNgay = (y, m) => new Date(y, m, 0).getDate();
 export const thuDauThang = (y, m) => (new Date(y, m - 1, 1).getDay() + 6) % 7; // 0 = thứ Hai
 export const homNay = () => { const t = new Date(); return ngayStr(t.getFullYear(), t.getMonth() + 1, t.getDate()) };
 
-// Chạm vào ô: Rảnh → Trực → Sau trực → Rảnh
-export const keTiep = tt => (tt === undefined ? 'truc' : tt === 'truc' ? 'sau_truc' : undefined);
+// Chạm vào ô: Rảnh → Trực → Sau trực → Bận → Rảnh
+const VONG = [undefined, 'truc', 'sau_truc', 'ban'];
+export const keTiep = tt => VONG[(VONG.indexOf(tt) + 1) % VONG.length];
 
-// Ngày đủ cả 5 (không ai trực), từ ngày `tu` trở đi; ít người vừa xong ca trực xếp trước
+// Trực hoặc Bận (việc riêng) thì không đi được; Sau trực vẫn đi được
+export const vuong = tt => tt === 'truc' || tt === 'ban';
+
+// Ngày đủ cả 5 (không ai trực hay bận), từ ngày `tu` trở đi; ít người vừa xong ca trực xếp trước
 export function ngayDu5(y, m, L, ids, tu = '') {
   const kq = [];
   for (let d = 1; d <= soNgay(y, m); d++) {
     const k = ngayStr(y, m, d);
-    if (k < tu || ids.some(i => L[i]?.[k] === 'truc')) continue;
+    if (k < tu || ids.some(i => vuong(L[i]?.[k]))) continue;
     kq.push({ d, met: ids.filter(i => L[i]?.[k] === 'sau_truc').length });
   }
   return kq.sort((a, b) => a.met - b.met || a.d - b.d);
 }
 
-// Ngày chỉ vướng đúng 1 người trực (để gợi ý nhờ đổi ca)
+// Ngày chỉ vướng đúng 1 người (trực hoặc bận), để gợi ý nhờ đổi ca / sắp xếp
 export function chiVuong1(y, m, L, ids, tu = '') {
   const kq = [];
   for (let d = 1; d <= soNgay(y, m); d++) {
     const k = ngayStr(y, m, d);
-    const truc = ids.filter(i => L[i]?.[k] === 'truc');
-    if (k >= tu && truc.length === 1) kq.push({ d, id: truc[0] });
+    const v = ids.filter(i => vuong(L[i]?.[k]));
+    if (k >= tu && v.length === 1) kq.push({ d, id: v[0], tt: L[v[0]][k] });
   }
   return kq;
 }
@@ -96,10 +100,12 @@ export const khongDau = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').
 export const linkVietQR = (bin, stk, soTien, noiDung, ten) =>
   `https://img.vietqr.io/image/${encodeURIComponent(bin)}-${encodeURIComponent(stk)}-compact2.png?amount=${soTien}&addInfo=${encodeURIComponent(khongDau(noiDung))}&accountName=${encodeURIComponent(khongDau(ten).toUpperCase())}`;
 
-// Danh sách ngày trực → trạng thái cả tháng: ngày trực, ngày kế là sau trực (nếu không trực tiếp)
-export function lichTuDanhSach(ds, n) {
+// Danh sách ngày trực → trạng thái cả tháng: ngày trực, ngày kế là sau trực (nếu không trực tiếp).
+// Các ngày Bận đã chọn (`ban`) giữ nguyên, trừ ngày nay thành ngày trực.
+export function lichTuDanhSach(ds, n, ban = []) {
   const tt = {};
   for (const d of ds) if (d + 1 <= n && !ds.includes(d + 1)) tt[d + 1] = 'sau_truc';
+  for (const d of ban) tt[d] = 'ban';
   for (const d of ds) tt[d] = 'truc';
   return tt;   // { số ngày: trạng thái }, ngày không có = rảnh
 }

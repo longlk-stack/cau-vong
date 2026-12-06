@@ -16,6 +16,7 @@ for (const id of [2, 3, 4, 5]) for (let d = 1; d <= 28; d++) {
   const k = (d + id) % 4;
   if (k < 2) DB.lich_truc.push({ thanh_vien_id: id, ngay: `${Y}-${pad(M)}-${pad(d)}`, trang_thai: k ? 'sau_truc' : 'truc' });
 }
+DB.lich_truc.push({ thanh_vien_id: 3, ngay: `${Y}-${pad(M)}-29`, trang_thai: 'ban' });   // Na bận việc riêng ngày 29
 // Sổ quán mẫu: lưu cách đây 75, 20, 95, 10, 40 ngày
 const ngayTruoc = n => new Date(Date.now() - n * 864e5).toISOString();
 DB.quan = [['Lẩu nấm Tú Xương', 'Quận 3', true, 2, 75, 'muon_thu'], ['Cơm niêu Sài Gòn', 'Phú Nhuận', true, 4, 20, 'muon_thu'],

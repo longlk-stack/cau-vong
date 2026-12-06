@@ -2,6 +2,12 @@
 
 Mỗi lần cập nhật: tăng số phiên bản ở chân trang `index.html` và ghi một dòng ở đây.
 
+## 0.8 · 06/12/2026
+- Lịch có thêm trạng thái **Bận** (việc riêng, không phải trực): chạm ô ngày Rảnh → Trực → Sau trực → Bận. Ô bận tô sọc.
+- Ngày có người Bận không tính là ngày đủ 5; gợi ý "chỉ vướng 1 người" ghi rõ trực hay bận, nút "Nhờ sắp xếp" cho người bận.
+- Nhập nhanh ngày trực không xóa các ngày Bận đã chọn.
+- Máy chủ: `supabase/004_ban.sql` thêm giá trị 'ban'.
+
 ## 0.7 · 06/12/2026
 - Thẻ Chia tiền: ghi khoản (nội dung, số tiền gõ "2450000" hay "2450k", ai trả, chia đều cho những ai). Tính bằng đồng chẵn, chia lẻ không lệch đồng nào.
 - Bảng dư/thiếu từng người; "Cách trả nhanh nhất" ghép người thiếu nhiều nhất với người dư nhiều nhất.

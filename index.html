@@ -47,6 +47,7 @@ select{font:16px inherit;font-family:inherit;padding:8px;border-radius:10px;bord
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal b{font-size:12px;color:var(--mute);text-align:center;font-weight:500}
 .day{aspect-ratio:1/1.15;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:3px;font:600 13px inherit;font-family:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+:root{--soc:repeating-linear-gradient(135deg,#8a7f7466 0 4px,transparent 4px 8px)}
 .day.all{outline:3px solid var(--main);outline-offset:-2px}
 .day.qua{opacity:.45}.day.nay span:first-child{text-decoration:underline 2px}
 .day:focus-visible,select:focus-visible{outline:3px solid var(--main);outline-offset:2px}
@@ -128,9 +129,9 @@ body:has(#lich:not([hidden])) .toast{bottom:92px}
       <h2>Hẹn ngày theo lịch trực</h2>
       <div class="card">
         <div class="thang"><button class="btn sec nho" data-thang="-1" aria-label="Tháng trước">‹</button><b id="ten-thang"></b><button class="btn sec nho" data-thang="1" aria-label="Tháng sau">›</button></div>
-        <div class="sub" style="margin-bottom:8px">Ô ngày tô theo lịch của mày. Chạm để đổi: Rảnh → Trực → Sau trực</div>
+        <div class="sub" style="margin-bottom:8px">Ô ngày tô theo lịch của mày. Chạm để đổi: Rảnh → Trực → Sau trực → Bận (việc riêng)</div>
         <div class="cal" id="cal"></div>
-        <div class="key"><span class="sq" style="--c:var(--card)">Rảnh</span><span class="sq" style="--c:#8a7f7455">Trực</span><span class="sq" style="--c:#F2C14E77">Sau trực</span><span class="ring">Đủ 5 người</span><span class="ring cam">Đã chốt</span></div>
+        <div class="key"><span class="sq" style="--c:var(--card)">Rảnh</span><span class="sq" style="--c:#8a7f7455">Trực</span><span class="sq" style="--c:#F2C14E77">Sau trực</span><span class="sq" style="--c:var(--soc)">Bận</span><span class="ring">Đủ 5 người</span><span class="ring cam">Đã chốt</span></div>
         <div class="key" id="ban"></div>
       </div>
       <p class="canh" id="chua-nhap" hidden></p>
@@ -144,7 +145,7 @@ body:has(#lich:not([hidden])) .toast{bottom:92px}
         <input id="ds-truc" inputmode="numeric" placeholder="Ví dụ: 2, 6, 10, 14">
         <div class="hang sub"><label for="mau-dau">Hoặc theo mẫu: trực ngày</label><input id="mau-dau" type="number" min="1" max="31" value="1"><label for="mau-nghi">, trực 1 nghỉ</label><select id="mau-nghi"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select><button type="button" class="btn sec nho" id="nut-mau">Điền</button></div>
         <button class="btn main">Lưu lịch tháng này</button>
-        <p class="sub" style="margin:0">Ghi đè lịch cả tháng của mày: ngày trong danh sách là Trực, ngày kế tiếp tự thành Sau trực, còn lại là Rảnh.</p>
+        <p class="sub" style="margin:0">Ghi đè lịch cả tháng của mày: ngày trong danh sách là Trực, ngày kế tiếp tự thành Sau trực, ngày Bận giữ nguyên, còn lại là Rảnh.</p>
       </form>
      </div>
 
@@ -205,9 +206,9 @@ body:has(#lich:not([hidden])) .toast{bottom:92px}
     </div>
   </section>
 
-  <p class="ver">Cầu vồng · Phiên bản 0.7 · cập nhật 06/12/2026</p>
+  <p class="ver">Cầu vồng · Phiên bản 0.8 · cập nhật 06/12/2026</p>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="app.js?v=0.7"></script>
+<script type="module" src="app.js?v=0.8"></script>
 </body>
 </html>

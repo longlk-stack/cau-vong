@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=0.7';
-import { pad, ngayStr, soNgay, thuDauThang, homNay, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan, soDu, cachTra, docSoTien, linkVietQR, khongDau } from './logic.js?v=0.7';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=0.8';
+import { pad, ngayStr, soNgay, thuDauThang, homNay, keTiep, vuong, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan, soDu, cachTra, docSoTien, linkVietQR, khongDau } from './logic.js?v=0.8';
 
 const $ = s => document.querySelector(s);
 const sb = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -14,7 +14,7 @@ const thanhEmail = ten => chuan(ten) + '@cauvong.app';
 
 // ---------- Trạng thái chung ----------
 let TV = [], toi = null;                       // 5 thành viên; mình là ai
-let L = {};                                    // lịch tháng đang xem: L[id][ngày] = 'truc' | 'sau_truc'
+let L = {};                                    // lịch tháng đang xem: L[id][ngày] = 'truc' | 'sau_truc' | 'ban'
 const t0 = new Date(); let thang = { y: t0.getFullYear(), m: t0.getMonth() + 1 };
 let NN = [];                                   // người nhà ("Nhà tao") của cả nhóm
 let BH = null, HN = [], PH = [];               // buổi hẹn mới nhất, các ngày của nó, phiếu "Tao đi"
@@ -27,8 +27,8 @@ const taiSau = (ten, viec) => { clearTimeout(hen[ten]); hen[ten] = setTimeout(vi
 let hangDoi = Promise.resolve();
 const ghi = viec => (hangDoi = hangDoi.then(viec));   // ghi lần lượt để chạm nhanh nhiều lần vẫn đúng thứ tự
 const tenTV = id => TV.find(t => t.id === id)?.ten ?? '?';
-const TEN_TT = { truc: 'Trực', sau_truc: 'Sau trực' };
-const NEN = { truc: 'background:#8a7f7455', sau_truc: 'background:#F2C14E77' };
+const TEN_TT = { truc: 'Trực', sau_truc: 'Sau trực', ban: 'Bận' };
+const NEN = { truc: 'background:#8a7f7455', sau_truc: 'background:#F2C14E77', ban: 'background:var(--soc)' };
 const THU = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const thuNgay = (y, m, d) => `${THU[new Date(y, m - 1, d).getDay()]} ${d}/${m}`;
 const thuNgayStr = k => thuNgay(...k.split('-').map(Number));
@@ -88,7 +88,7 @@ function veLich() {
   let h = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(x => `<b>${x}</b>`).join('') + '<span></span>'.repeat(thuDauThang(y, m));
   for (let d = 1; d <= n; d++) {
     const k = ngayStr(y, m, d), cua = L[toi.id]?.[k];
-    const ranh = TV.filter(t => L[t.id]?.[k] !== 'truc');
+    const ranh = TV.filter(t => !vuong(L[t.id]?.[k]));
     const nhan = `${thuNgay(y, m, d)}. Mày: ${TEN_TT[cua] || 'Rảnh'}. Rảnh: ${ranh.map(t => t.ten).join(', ') || 'không ai'}`;
     h += `<button class="day${ranh.length === TV.length ? ' all' : ''}${k === ngayChot ? ' chot' : ''}${k < hn ? ' qua' : ''}${k === hn ? ' nay' : ''}" data-ngay="${k}" style="${NEN[cua] || ''}" aria-label="${esc(nhan)}">`
       + `<span>${d}</span><span class="dots">${ranh.map(t => `<i style="background:${t.mau}"></i>`).join('')}</span></button>`;
@@ -116,9 +116,9 @@ function veNgayDep() {
   }
   const gan = chiVuong1(y, m, L, ids, hn).slice(0, 3);
   $('#best').innerHTML = `<p style="margin:0 0 6px">Tháng ${m} chưa có ngày nào đủ 5 người.</p>`
-    + gan.map(x => `<div class="row"><div><b>${thuNgay(y, m, x.d)}</b><div class="sub">Chỉ vướng ${x.id === toi.id ? 'mày' : esc(tenTV(x.id))} (trực)</div></div>`
-      + (x.id === toi.id ? '' : `<button class="btn sec nho" data-nho="${x.d}|${x.id}">Nhờ đổi trực</button>`) + '</div>').join('')
-    + '<p class="sub" style="margin:8px 0 0">Thương lượng đổi ca, hoặc dời sang tháng sau.</p>';
+    + gan.map(x => `<div class="row"><div><b>${thuNgay(y, m, x.d)}</b><div class="sub">Chỉ vướng ${x.id === toi.id ? 'mày' : esc(tenTV(x.id))} (${TEN_TT[x.tt].toLowerCase()})</div></div>`
+      + (x.id === toi.id ? '' : `<button class="btn sec nho" data-nho="${x.d}|${x.id}|${x.tt}">${x.tt === 'ban' ? 'Nhờ sắp xếp' : 'Nhờ đổi trực'}</button>`) + '</div>').join('')
+    + '<p class="sub" style="margin:8px 0 0">Thương lượng đổi ca hay sắp xếp việc riêng, hoặc dời sang tháng sau.</p>';
 }
 
 function chamNgay(k) {
@@ -134,8 +134,8 @@ function chamNgay(k) {
   });
 }
 
-async function nhoDoiTruc(d, id) {
-  const text = `${tenTV(id)} ơi, ngày ${d}/${thang.m} cả nhóm Cầu vồng rảnh hết, chỉ mày trực. Đổi ca được không? ${location.origin + location.pathname}`;
+async function nhoDoiTruc(d, id, tt) {
+  const text = `${tenTV(id)} ơi, ngày ${d}/${thang.m} cả nhóm Cầu vồng rảnh hết, chỉ mày ${tt === 'ban' ? 'bận. Sắp xếp được không?' : 'trực. Đổi ca được không?'} ${location.origin + location.pathname}`;
   try { if (navigator.share) return await navigator.share({ text }) } catch (e) { if (e.name === 'AbortError') return }
   try { await navigator.clipboard.writeText(text); toast('Đã chép lời nhắn, dán vào nhóm Zalo nhé') }
   catch { prompt('Chép lời nhắn này gửi vào nhóm:', text) }
@@ -145,8 +145,10 @@ function luuNhanh(e) {
   e.preventDefault();
   const { y, m } = thang, n = soNgay(y, m);
   const ds = docDanhSach($('#ds-truc').value, n);
-  if (!confirm(ds.length ? `Ghi đè lịch tháng ${m}/${y} của mày: trực ${ds.length} ngày (${ds.join(', ')})?` : `Xóa hết lịch tháng ${m}/${y} của mày (thành rảnh cả tháng)?`)) return;
-  const tt = lichTuDanhSach(ds, n);
+  const ban = Object.keys(L[toi.id] || {}).filter(k => L[toi.id][k] === 'ban').map(k => +k.slice(8));
+  const giu = ban.length ? ` (giữ ${ban.length} ngày Bận)` : '';
+  if (!confirm(ds.length ? `Ghi đè lịch trực tháng ${m}/${y} của mày: trực ${ds.length} ngày (${ds.join(', ')})${giu}?` : `Xóa hết ngày trực tháng ${m}/${y} của mày${giu || ' (thành rảnh cả tháng)'}?`)) return;
+  const tt = lichTuDanhSach(ds, n, ban);
   L[toi.id] = Object.fromEntries(Object.entries(tt).map(([d, v]) => [ngayStr(y, m, +d), v]));
   veLich();
   ghi(async () => {
@@ -545,7 +547,7 @@ if (!sb) {
       const t = new Date(thang.y, thang.m - 1 + +b.dataset.thang, 1);
       thang = { y: t.getFullYear(), m: t.getMonth() + 1 };
       taiLich();
-    } else if (b.dataset.nho) nhoDoiTruc(...b.dataset.nho.split('|').map(Number));
+    } else if (b.dataset.nho) { const [d, id, tt] = b.dataset.nho.split('|'); nhoDoiTruc(+d, +id, tt); }
     else if (b.hasAttribute('data-tao-hen')) taoHen();
     else if (b.dataset.di) chonDi(+b.dataset.di);
     else if (b.dataset.nha) chonNha(...b.dataset.nha.split('|').map(Number));

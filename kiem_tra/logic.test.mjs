@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ngayStr, soNgay, thuDauThang, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan, chiaDeu, soDu, cachTra, docSoTien, linkVietQR } from '../logic.js';
+import { vuong, ngayStr, soNgay, thuDauThang, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan, chiaDeu, soDu, cachTra, docSoTien, linkVietQR } from '../logic.js';
 
 test('chia tiền: chia đều không lệch đồng nào, số dư, ít lần chuyển, "Đã nhận" xóa nợ', () => {
   assert.deepEqual(chiaDeu(100, [3, 1, 2, 1]), { 1: 34, 2: 33, 3: 33 });
@@ -64,7 +64,9 @@ test('ngày tháng', () => {
 test('chạm đổi trạng thái theo vòng', () => {
   assert.equal(keTiep(undefined), 'truc');
   assert.equal(keTiep('truc'), 'sau_truc');
-  assert.equal(keTiep('sau_truc'), undefined);
+  assert.equal(keTiep('sau_truc'), 'ban');
+  assert.equal(keTiep('ban'), undefined);
+  assert.ok(vuong('truc') && vuong('ban') && !vuong('sau_truc') && !vuong(undefined));
 });
 
 test('ngày đủ 5: bỏ ngày có người trực, ít người sau trực xếp trước, bỏ ngày đã qua', () => {
@@ -74,11 +76,15 @@ test('ngày đủ 5: bỏ ngày có người trực, ít người sau trực x�
   assert.deepEqual(kq.slice(0, 2), [{ d: 2, met: 0 }, { d: 6, met: 0 }]);
   assert.deepEqual(kq.at(-1), { d: 4, met: 2 });
   assert.deepEqual(kq.find(x => x.d === 5), { d: 5, met: 1 });
+  L[3]['2027-01-06'] = 'ban';                                // bận việc riêng cũng như trực
+  assert.ok(!ngayDu5(2027, 1, L, [1, 2, 3, 4, 5]).some(x => x.d === 6));
 });
 
 test('chỉ vướng 1 người', () => {
   const L = { 1: { '2027-01-03': 'truc', '2027-01-07': 'truc' }, 2: { '2027-01-07': 'truc' }, 3: { '2027-01-09': 'sau_truc' } };
-  assert.deepEqual(chiVuong1(2027, 1, L, [1, 2, 3]), [{ d: 3, id: 1 }]);
+  assert.deepEqual(chiVuong1(2027, 1, L, [1, 2, 3]), [{ d: 3, id: 1, tt: 'truc' }]);
+  L[3]['2027-01-11'] = 'ban';
+  assert.deepEqual(chiVuong1(2027, 1, L, [1, 2, 3]).at(-1), { d: 11, id: 3, tt: 'ban' });
 });
 
 test('đọc danh sách ngày dán vào', () => {
@@ -90,4 +96,6 @@ test('mẫu trực 1 nghỉ N và trạng thái cả tháng', () => {
   assert.deepEqual(theoMau(2, 3, 31), [2, 6, 10, 14, 18, 22, 26, 30]);
   assert.deepEqual(theoMau(31, 1, 31), [31]);
   assert.deepEqual(lichTuDanhSach([2, 3, 31], 31), { 2: 'truc', 3: 'truc', 4: 'sau_truc', 31: 'truc' });
+  // nhập lại ngày trực: ngày Bận giữ nguyên, trừ ngày nay thành ngày trực; Bận đè Sau trực
+  assert.deepEqual(lichTuDanhSach([2, 10], 31, [3, 10, 20]), { 2: 'truc', 3: 'ban', 10: 'truc', 11: 'sau_truc', 20: 'ban' });
 });

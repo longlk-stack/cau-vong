@@ -15,7 +15,7 @@ await db.exec(`
   create role anon; create role authenticated;
   grant usage on schema public, auth to anon, authenticated;
 `);
-for (const f of ['001_khoi_tao.sql', '003_ma_kich_hoat.sql'])
+for (const f of ['001_khoi_tao.sql', '003_ma_kich_hoat.sql', '004_ban.sql'])
   await db.exec(readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8'));
 await db.exec(`
   insert into thanh_vien (id, ten, mau, email) values
@@ -65,6 +65,8 @@ test('lịch trực: chỉ tô ngày của mình', async () => {
   await as(1, `insert into lich_truc (ngay, trang_thai) values ('2027-01-05','sau_truc')
                on conflict (thanh_vien_id, ngay) do update set trang_thai = excluded.trang_thai`);
   assert.equal((await sa(`select trang_thai from lich_truc where thanh_vien_id = 1`)).rows[0].trang_thai, 'sau_truc');
+  await as(1, `update lich_truc set trang_thai = 'ban' where ngay = '2027-01-05'`);
+  assert.equal((await sa(`select trang_thai from lich_truc where thanh_vien_id = 1`)).rows[0].trang_thai, 'ban');
   await assert.rejects(as(1, `insert into lich_truc (thanh_vien_id, ngay, trang_thai) values (2,'2027-01-05','truc')`), /row-level security/);
   assert.equal((await as(2, `delete from lich_truc where thanh_vien_id = 1`)).affectedRows, 0);
 });
