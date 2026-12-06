@@ -39,6 +39,28 @@ input{font:16px inherit;font-family:inherit;padding:10px;border-radius:10px;bord
 .form{display:grid;gap:6px}.form .btn{margin-top:8px}
 .loi{color:#d9534f}
 .ver{text-align:center;font-size:13px;color:var(--mute);margin:8px 16px 24px}
+h3{font-size:17px;margin:16px 0 8px}
+select{font:16px inherit;font-family:inherit;padding:8px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.btn.nho{min-height:36px;padding:4px 12px;font-size:14px}
+.dau{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.thang{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal b{font-size:12px;color:var(--mute);text-align:center;font-weight:500}
+.day{aspect-ratio:1/1.15;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:3px;font:600 13px inherit;font-family:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+.day.all{outline:3px solid var(--main);outline-offset:-2px}
+.day.qua{opacity:.45}.day.nay span:first-child{text-decoration:underline 2px}
+.day:focus-visible,select:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.dots{display:flex;gap:2px;justify-content:center;flex-wrap:wrap}.dots i{width:6px;height:6px;border-radius:50%}
+.key{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.key span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.key .sq:before{width:14px;height:14px;border-radius:4px;border:1px solid var(--line)}.key .ring:before{background:none;border:2.5px solid var(--main);border-radius:4px;width:12px;height:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.canh{background:#f2c14e44;border-radius:12px;padding:8px 12px;font-size:14px;margin:0 0 12px}
+.hang{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.hang input{width:4.5em}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;z-index:9}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
 <body>
@@ -77,15 +99,33 @@ input{font:16px inherit;font-family:inherit;padding:10px;border-radius:10px;bord
   </section>
 
   <section id="trong" hidden>
-    <div class="card">
-      <h2 id="chao"></h2>
-      <p style="margin:0 0 12px">Lịch trực, buổi hẹn, sổ quán và chia tiền sẽ lần lượt có ở các bản tới.</p>
-      <button class="btn sec" id="nut-thoat">Đăng xuất</button>
+    <div class="dau"><span id="chao"></span><button class="btn sec nho" id="nut-thoat">Đăng xuất</button></div>
+    <div id="lich" hidden>
+      <h2>Hẹn ngày theo lịch trực</h2>
+      <div class="card">
+        <div class="thang"><button class="btn sec nho" data-thang="-1" aria-label="Tháng trước">‹</button><b id="ten-thang"></b><button class="btn sec nho" data-thang="1" aria-label="Tháng sau">›</button></div>
+        <div class="sub" style="margin-bottom:8px">Ô ngày tô theo lịch của mày. Chạm để đổi: Rảnh → Trực → Sau trực</div>
+        <div class="cal" id="cal"></div>
+        <div class="key"><span class="sq" style="--c:var(--card)">Rảnh</span><span class="sq" style="--c:#8a7f7455">Trực</span><span class="sq" style="--c:#F2C14E77">Sau trực</span><span class="ring">Đủ 5 người</span></div>
+        <div class="key" id="ban"></div>
+      </div>
+      <p class="canh" id="chua-nhap" hidden></p>
+      <h3>Ngày đủ cả 5 người</h3>
+      <div class="card" id="best"></div>
+      <h3>Nhập nhanh lịch tháng</h3>
+      <form class="card form" id="form-nhanh">
+        <label class="sub" for="ds-truc">Các ngày trực trong tháng</label>
+        <input id="ds-truc" inputmode="numeric" placeholder="Ví dụ: 2, 6, 10, 14">
+        <div class="hang sub"><label for="mau-dau">Hoặc theo mẫu: trực ngày</label><input id="mau-dau" type="number" min="1" max="31" value="1"><label for="mau-nghi">, trực 1 nghỉ</label><select id="mau-nghi"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select><button type="button" class="btn sec nho" id="nut-mau">Điền</button></div>
+        <button class="btn main">Lưu lịch tháng này</button>
+        <p class="sub" style="margin:0">Ghi đè lịch cả tháng của mày: ngày trong danh sách là Trực, ngày kế tiếp tự thành Sau trực, còn lại là Rảnh.</p>
+      </form>
     </div>
   </section>
 
-  <p class="ver">Cầu vồng · Phiên bản 0.3 · cập nhật 06/12/2026</p>
+  <p class="ver">Cầu vồng · Phiên bản 0.4 · cập nhật 06/12/2026</p>
 </div>
-<script type="module" src="app.js"></script>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="app.js?v=0.4"></script>
 </body>
 </html>

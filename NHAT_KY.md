@@ -2,6 +2,13 @@
 
 Mỗi lần cập nhật: tăng số phiên bản ở chân trang `index.html` và ghi một dòng ở đây.
 
+## 0.4 · 06/12/2026
+- Lịch trực theo tháng: chạm ô ngày để đổi Rảnh → Trực → Sau trực; chấm màu các bạn rảnh; viền xanh ngày đủ 5 người; chuyển tháng trước/sau.
+- "Ngày đủ cả 5 người": xếp ngày ít người vừa xong ca trực lên trước; không có ngày nào thì nêu ngày chỉ vướng 1 người kèm nút "Nhờ đổi trực" (chia sẻ sang Zalo).
+- Nhập nhanh: gõ danh sách ngày trực hoặc điền theo mẫu "trực 1 nghỉ N"; ngày kế tiếp tự thành Sau trực.
+- Nhắc tên bạn chưa nhập lịch tháng; tự cập nhật khi bạn khác sửa lịch.
+- Bản chạy thử trên máy với dữ liệu giả: `node kiem_tra/may_chu_thu.mjs`.
+
 ## 0.3 · 06/12/2026
 - Khung app thật: cài được ra màn hình chính điện thoại, biểu tượng cầu vồng, màn chào tranh cả nhóm.
 - Đăng nhập bằng tên đăng nhập (vd CauvongBau) + mật khẩu. Lần đầu: "Kích hoạt tài khoản" bằng tên + mã kích hoạt anh Bầu đưa, rồi tự đặt mật khẩu. Máy chủ chặn tên ngoài nhóm, mã sai, và kích hoạt lần hai (`supabase/003_ma_kich_hoat.sql`).
