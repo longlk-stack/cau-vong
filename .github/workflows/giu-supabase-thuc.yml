@@ -7,6 +7,10 @@ on:
 jobs:
   goi:
     runs-on: ubuntu-latest
+    env:
+      URL: https://pnwhvncloiiumigtncby.supabase.co
+      KEY: sb_publishable_aQHG6IndVx_gc4_f3t39oA_V_Xez4od
     steps:
-      - run: curl -fsS -o /dev/null -w "auth %{http_code}\n" "https://pnwhvncloiiumigtncby.supabase.co/auth/v1/health" -H "apikey: sb_publishable_aQHG6IndVx_gc4_f3t39oA_V_Xez4od"
-      - run: curl -sS -o /dev/null -w "rest %{http_code}\n" "https://pnwhvncloiiumigtncby.supabase.co/rest/v1/thanh_vien?select=id&limit=1" -H "apikey: sb_publishable_aQHG6IndVx_gc4_f3t39oA_V_Xez4od"
+      - run: |
+          curl -fsS -o /dev/null -w "auth %{http_code}\n" "$URL/auth/v1/health" -H "apikey: $KEY"
+          curl -sS -o /dev/null -w "rest %{http_code}\n" "$URL/rest/v1/thanh_vien?select=id&limit=1" -H "apikey: $KEY"
