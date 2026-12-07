@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { vuong, ngayStr, soNgay, thuDauThang, keTiep, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan, chiaDeu, soDu, cachTra, docSoTien, linkVietQR } from '../logic.js';
+import { khungRanh, gioBan, ngayStr, soNgay, thuDauThang, ngayDu5, chiVuong1, docDanhSach, theoMau, lichTuDanhSach, tinhHen, soNgayLuu, chonDeCu, xepSoQuan, chiaDeu, soDu, cachTra, docSoTien, linkVietQR } from '../logic.js';
 
 test('chia tiền: chia đều không lệch đồng nào, số dư, ít lần chuyển, "Đã nhận" xóa nợ', () => {
   assert.deepEqual(chiaDeu(100, [3, 1, 2, 1]), { 1: 34, 2: 33, 3: 33 });
@@ -61,30 +61,52 @@ test('ngày tháng', () => {
   assert.equal(thuDauThang(2026, 6), 0);     // 1/6/2026 là thứ Hai
 });
 
-test('chạm đổi trạng thái theo vòng', () => {
-  assert.equal(keTiep(undefined), 'truc');
-  assert.equal(keTiep('truc'), 'sau_truc');
-  assert.equal(keTiep('sau_truc'), 'ban');
-  assert.equal(keTiep('ban'), undefined);
-  assert.ok(vuong('truc') && vuong('ban') && !vuong('sau_truc') && !vuong(undefined));
+// dòng lịch gọn cho bài kiểm tra: H('truc') = trực 24h, H('ban', 14, 18) = bận 14h–18h
+const H = (trang_thai, tu_gio = null, den_gio = null) => ({ trang_thai, tu_gio, den_gio });
+
+test('khung rảnh ≥ 4 tiếng trong 8h–23h', () => {
+  assert.deepEqual(khungRanh([]), [[8, 23]]);
+  assert.deepEqual(khungRanh([[0, 24]]), []);
+  assert.deepEqual(khungRanh([[7, 19]]), [[19, 23]]);              // tua sáng 7h–19h: tối còn 4 tiếng
+  assert.deepEqual(khungRanh([[14, 18], [9, 11]]), [[18, 23]]);     // 8–9, 11–14 ngắn quá
+  assert.deepEqual(khungRanh([[14, 18]]), [[8, 14], [18, 23]]);
+  assert.deepEqual(khungRanh([[8, 12], [11, 15], [20, 24]]), [[15, 20]]);   // khoảng bận chồng nhau
+  assert.deepEqual(khungRanh([[0, 7]]), [[8, 23]]);
 });
 
-test('ngày đủ 5: bỏ ngày có người trực, ít người sau trực xếp trước, bỏ ngày đã qua', () => {
-  const L = { 1: { '2027-01-03': 'truc', '2027-01-04': 'sau_truc' }, 2: { '2027-01-05': 'sau_truc', '2027-01-04': 'sau_truc' }, 3: {}, 4: {}, 5: {} };
+test('giờ bận: cả ngày, theo giờ, ca qua đêm lấn sang hôm sau, sau trực không bận', () => {
+  const L = { 1: { a: H('truc'), b: H('truc', 19, 7), c: H('ban', 22, 10), d: H('sau_truc') } };
+  assert.deepEqual(gioBan(L, 1, 'a', ''), [[0, 24]]);
+  assert.deepEqual(gioBan(L, 1, 'b', ''), [[19, 24]]);
+  assert.deepEqual(gioBan(L, 1, 'x', 'c'), [[0, 10]]);              // hôm trước bận 22h → 10h
+  assert.deepEqual(gioBan(L, 1, 'd', 'a'), []);
+});
+
+test('ngày đủ 5: cần khung chung ≥ 4 tiếng; ít người sau trực xếp trước; bỏ ngày đã qua', () => {
+  const L = { 1: { '2027-01-03': H('truc'), '2027-01-04': H('sau_truc') }, 2: { '2027-01-05': H('sau_truc'), '2027-01-04': H('sau_truc') }, 3: {}, 4: {}, 5: {} };
   const kq = ngayDu5(2027, 1, L, [1, 2, 3, 4, 5], '2027-01-02');
   assert.ok(!kq.some(x => x.d === 1 || x.d === 3));        // ngày 1 đã qua, ngày 3 có người trực
-  assert.deepEqual(kq.slice(0, 2), [{ d: 2, met: 0 }, { d: 6, met: 0 }]);
-  assert.deepEqual(kq.at(-1), { d: 4, met: 2 });
-  assert.deepEqual(kq.find(x => x.d === 5), { d: 5, met: 1 });
-  L[3]['2027-01-06'] = 'ban';                                // bận việc riêng cũng như trực
-  assert.ok(!ngayDu5(2027, 1, L, [1, 2, 3, 4, 5]).some(x => x.d === 6));
+  assert.deepEqual(kq.slice(0, 2), [{ d: 2, met: 0, khung: [[8, 23]] }, { d: 6, met: 0, khung: [[8, 23]] }]);
+  assert.equal(kq.at(-1).d, 4);
+  assert.equal(kq.find(x => x.d === 5).met, 1);
+  L[3]['2027-01-06'] = H('ban');                             // bận cả ngày cũng như trực
+  L[4]['2027-01-07'] = H('truc', 7, 19);                     // tua sáng: còn 19h–23h
+  L[5]['2027-01-07'] = H('ban', 18, 20);                     // + bận 18h–20h: hết khung 4 tiếng
+  L[2]['2027-01-08'] = H('truc', 7, 19);
+  L[1]['2027-01-08'] = H('ban', 8, 12);
+  const kq2 = ngayDu5(2027, 1, L, [1, 2, 3, 4, 5]);
+  assert.ok(!kq2.some(x => x.d === 6 || x.d === 7));
+  assert.deepEqual(kq2.find(x => x.d === 8).khung, [[19, 23]]);
+  L[4]['2027-01-09'] = H('truc', 19, 11);                    // tua tối 19h → 11h hôm sau
+  assert.deepEqual(ngayDu5(2027, 1, L, [1, 2, 3, 4, 5]).find(x => x.d === 10).khung, [[11, 23]]);
 });
 
-test('chỉ vướng 1 người', () => {
-  const L = { 1: { '2027-01-03': 'truc', '2027-01-07': 'truc' }, 2: { '2027-01-07': 'truc' }, 3: { '2027-01-09': 'sau_truc' } };
-  assert.deepEqual(chiVuong1(2027, 1, L, [1, 2, 3]), [{ d: 3, id: 1, tt: 'truc' }]);
-  L[3]['2027-01-11'] = 'ban';
-  assert.deepEqual(chiVuong1(2027, 1, L, [1, 2, 3]).at(-1), { d: 11, id: 3, tt: 'ban' });
+test('chỉ vướng 1 người: nhờ người mở được khung dài nhất', () => {
+  const L = { 1: { '2027-01-03': H('truc'), '2027-01-07': H('truc') }, 2: { '2027-01-07': H('truc') }, 3: { '2027-01-09': H('sau_truc') } };
+  assert.deepEqual(chiVuong1(2027, 1, L, [1, 2, 3]), [{ d: 3, id: 1, khung: [[8, 23]], r: H('truc') }]);
+  L[2]['2027-01-11'] = H('truc', 7, 19);
+  L[3]['2027-01-11'] = H('ban', 19, 23);
+  assert.deepEqual(chiVuong1(2027, 1, L, [1, 2, 3]).at(-1), { d: 11, id: 2, khung: [[8, 19]], r: H('truc', 7, 19) });
 });
 
 test('đọc danh sách ngày dán vào', () => {
@@ -95,7 +117,8 @@ test('đọc danh sách ngày dán vào', () => {
 test('mẫu trực 1 nghỉ N và trạng thái cả tháng', () => {
   assert.deepEqual(theoMau(2, 3, 31), [2, 6, 10, 14, 18, 22, 26, 30]);
   assert.deepEqual(theoMau(31, 1, 31), [31]);
-  assert.deepEqual(lichTuDanhSach([2, 3, 31], 31), { 2: 'truc', 3: 'truc', 4: 'sau_truc', 31: 'truc' });
-  // nhập lại ngày trực: ngày Bận giữ nguyên, trừ ngày nay thành ngày trực; Bận đè Sau trực
-  assert.deepEqual(lichTuDanhSach([2, 10], 31, [3, 10, 20]), { 2: 'truc', 3: 'ban', 10: 'truc', 11: 'sau_truc', 20: 'ban' });
+  assert.deepEqual(lichTuDanhSach([2, 3, 31], 31), { 2: H('truc'), 3: H('truc'), 4: H('sau_truc'), 31: H('truc') });
+  // nhập lại ngày trực: ngày bận / theo giờ giữ nguyên (đè Sau trực), trừ ngày nay thành ngày trực
+  assert.deepEqual(lichTuDanhSach([2, 10], 31, { 3: H('ban', 14, 18), 10: H('ban'), 20: H('truc', 7, 19) }),
+    { 2: H('truc'), 3: H('ban', 14, 18), 10: H('truc'), 11: H('sau_truc'), 20: H('truc', 7, 19) });
 });

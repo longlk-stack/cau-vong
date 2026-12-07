@@ -15,7 +15,7 @@ await db.exec(`
   create role anon; create role authenticated;
   grant usage on schema public, auth to anon, authenticated;
 `);
-for (const f of ['001_khoi_tao.sql', '003_ma_kich_hoat.sql', '004_ban.sql'])
+for (const f of ['001_khoi_tao.sql', '003_ma_kich_hoat.sql', '004_ban.sql', '005_theo_gio.sql'])
   await db.exec(readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8'));
 await db.exec(`
   insert into thanh_vien (id, ten, mau, email) values
@@ -67,13 +67,19 @@ test('lịch trực: chỉ tô ngày của mình', async () => {
   assert.equal((await sa(`select trang_thai from lich_truc where thanh_vien_id = 1`)).rows[0].trang_thai, 'sau_truc');
   await as(1, `update lich_truc set trang_thai = 'ban' where ngay = '2027-01-05'`);
   assert.equal((await sa(`select trang_thai from lich_truc where thanh_vien_id = 1`)).rows[0].trang_thai, 'ban');
+  // theo giờ: tua tối qua đêm được; sau trực không có giờ; giờ phải hợp lệ
+  await as(1, `update lich_truc set trang_thai = 'truc', tu_gio = 19, den_gio = 7 where ngay = '2027-01-05'`);
+  await assert.rejects(as(1, `update lich_truc set trang_thai = 'sau_truc' where ngay = '2027-01-05'`), /lich_gio/);
+  await assert.rejects(as(1, `insert into lich_truc (ngay, trang_thai, tu_gio, den_gio) values ('2027-01-06','ban',14,14)`), /lich_gio/);
+  await assert.rejects(as(1, `insert into lich_truc (ngay, trang_thai, tu_gio) values ('2027-01-06','ban',14)`), /lich_gio/);
   await assert.rejects(as(1, `insert into lich_truc (thanh_vien_id, ngay, trang_thai) values (2,'2027-01-05','truc')`), /row-level security/);
   assert.equal((await as(2, `delete from lich_truc where thanh_vien_id = 1`)).affectedRows, 0);
 });
 
 test('buổi hẹn: "Tao đi" của mình, người nhà của mình, khóa sau hạn', async () => {
   const bh = (await as(1, `insert into buoi_hen (han_chot) values (now() + interval '2 days') returning id`)).rows[0].id;
-  const ng = (await as(1, `insert into buoi_hen_ngay (buoi_hen_id, ngay) values ($1,'2027-01-09') returning id`, [bh])).rows[0].id;
+  const ng = (await as(1, `insert into buoi_hen_ngay (buoi_hen_id, ngay, tu_gio, den_gio) values ($1,'2027-01-09',18,23) returning id`, [bh])).rows[0].id;
+  await assert.rejects(as(1, `insert into buoi_hen_ngay (buoi_hen_id, ngay, tu_gio, den_gio) values ($1,'2027-01-11',20,8)`, [bh]), /hen_gio/);
   await assert.rejects(as(2, `insert into buoi_hen_ngay (buoi_hen_id, ngay) values ($1,'2027-01-10')`, [bh]), /row-level security/);
   await as(2, `insert into phieu_ngay (buoi_hen_ngay_id, di_cung) values ($1, array[$2]::bigint[])`, [ng, NHA[2]]);
   assert.equal((await as(2, `update phieu_ngay set di_cung = '{}' where buoi_hen_ngay_id = $1 and thanh_vien_id = 2`, [ng])).affectedRows, 1);

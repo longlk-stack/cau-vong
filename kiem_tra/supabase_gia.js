@@ -16,7 +16,9 @@ for (const id of [2, 3, 4, 5]) for (let d = 1; d <= 28; d++) {
   const k = (d + id) % 4;
   if (k < 2) DB.lich_truc.push({ thanh_vien_id: id, ngay: `${Y}-${pad(M)}-${pad(d)}`, trang_thai: k ? 'sau_truc' : 'truc' });
 }
-DB.lich_truc.push({ thanh_vien_id: 3, ngay: `${Y}-${pad(M)}-29`, trang_thai: 'ban' });   // Na bận việc riêng ngày 29
+DB.lich_truc.push({ thanh_vien_id: 3, ngay: `${Y}-${pad(M)}-29`, trang_thai: 'ban' },   // Na bận cả ngày 29
+  { thanh_vien_id: 2, ngay: `${Y}-${pad(M)}-30`, trang_thai: 'truc', tu_gio: 7, den_gio: 19 },   // Pid tua sáng ngày 30
+  { thanh_vien_id: 4, ngay: `${Y}-${pad(M)}-31`, trang_thai: 'ban', tu_gio: 14, den_gio: 18 });   // Ni bận 14h–18h ngày 31
 // Sổ quán mẫu: lưu cách đây 75, 20, 95, 10, 40 ngày
 const ngayTruoc = n => new Date(Date.now() - n * 864e5).toISOString();
 DB.quan = [['Lẩu nấm Tú Xương', 'Quận 3', true, 2, 75, 'muon_thu'], ['Cơm niêu Sài Gòn', 'Phú Nhuận', true, 4, 20, 'muon_thu'],
@@ -38,8 +40,8 @@ window.__RPC = {
   },
 };
 const KHOA = { lich_truc: ['thanh_vien_id', 'ngay'], phieu_ngay: ['buoi_hen_ngay_id', 'thanh_vien_id'], phieu_quan: ['buoi_hen_id', 'thanh_vien_id'] };
-const MAC_DINH = { lich_truc: { thanh_vien_id: TOI }, buoi_hen: { nguoi_tao: TOI, de_cu_quan: [], han_quan: null, quan_chot: null, tieu_de: 'Buổi hẹn Cầu vồng' },
-  buoi_hen_ngay: { buoi: 'toi' }, phieu_ngay: { thanh_vien_id: TOI, di_cung: [] }, quan: { gioi_thieu_boi: TOI, trang_thai: 'muon_thu', co_cho_tre: false },
+const MAC_DINH = { lich_truc: { thanh_vien_id: TOI, tu_gio: null, den_gio: null }, buoi_hen: { nguoi_tao: TOI, de_cu_quan: [], han_quan: null, quan_chot: null, tieu_de: 'Buổi hẹn Cầu vồng' },
+  buoi_hen_ngay: { buoi: 'toi', tu_gio: null, den_gio: null }, phieu_ngay: { thanh_vien_id: TOI, di_cung: [] }, quan: { gioi_thieu_boi: TOI, trang_thai: 'muon_thu', co_cho_tre: false },
   phieu_quan: { thanh_vien_id: TOI }, khoan_chi: { nguoi_ghi: TOI }, thanh_toan: { den: TOI } };
 let soId = 100;
 const nghe = [];

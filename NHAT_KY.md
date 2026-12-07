@@ -2,6 +2,15 @@
 
 Mỗi lần cập nhật: tăng số phiên bản ở chân trang `index.html` và ghi một dòng ở đây.
 
+## 0.9 · 07/12/2026
+- Lịch theo giờ: chạm một ngày để chọn Rảnh, Trực 24h, Sau trực, Bận cả ngày, hoặc Trực/Bận từ … giờ đến … giờ (ca qua đêm như 19h → 7h cũng được). Ô ngày tô đúng dải giờ bận.
+- Tìm ngày gặp: ngày nào có ít nhất 4 tiếng liền cả 5 cùng rảnh (trong 8h–23h) là ngày đủ 5; danh sách ghi rõ khung giờ, ví dụ "Cả nhóm rảnh 19h–23h".
+- Chấm màu: đặc = rảnh cả ngày, rỗng = rảnh được ít nhất 4 tiếng.
+- Buổi hẹn lưu khung giờ chung dài nhất của từng ngày (bỏ ô chọn buổi trưa/tối).
+- Gợi ý "chỉ vướng 1 người" ghi giờ vướng và khung mở ra nếu người đó gỡ được.
+- Nhập nhanh ngày trực 24h giữ nguyên các ngày bận và ngày theo giờ.
+- Máy chủ: `supabase/005_theo_gio.sql` thêm cột tu_gio, den_gio (đã chạy).
+
 ## 0.8 · 06/12/2026
 - Lịch có thêm trạng thái **Bận** (việc riêng, không phải trực): chạm ô ngày Rảnh → Trực → Sau trực → Bận. Ô bận tô sọc.
 - Ngày có người Bận không tính là ngày đủ 5; gợi ý "chỉ vướng 1 người" ghi rõ trực hay bận, nút "Nhờ sắp xếp" cho người bận.
